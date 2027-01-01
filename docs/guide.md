@@ -40,9 +40,16 @@ A `check_commands` entry can add a recognized command or remove one with a leadi
 
 ## Setup, updates and removal
 
-See [setup and diagnostics](setup.md) for managed Claude Code guidance, manual engines and Atlas coexistence. Install the new version through the same npm prefix to update the binary. To update existing Claude Code guidance, preview and reapply the managed block.
+On Linux or macOS with Node.js 22 or 24, install Output or update it to the latest release with the same command.
 
-To remove Output, first undo Claude Code guidance or remove the manual instructions you copied. Then run `npm uninstall --global @fabersep/output` with the same prefix used at installation. The npm uninstall removes the package and its executable. Project captures, user and project Output configuration, and any backups remain available. Inspect and remove those files separately if desired.
+```sh
+npm install --global @fabersep/output
+faber-output --version
+```
+
+If you installed with a custom npm prefix, pass that same `--prefix` when updating or removing the package. See [setup and diagnostics](setup.md) for optional Claude Code guidance, manual engines and Atlas coexistence. To update existing Claude Code guidance, preview and reapply the managed block.
+
+To remove Output, first undo Claude Code guidance or remove the manual instructions you copied. Then run `npm uninstall --global @fabersep/output`. The npm uninstall removes the package and its executable. Project captures, user and project Output configuration, and any backups remain available. Inspect and remove those files separately if desired.
 
 ## Troubleshooting
 
