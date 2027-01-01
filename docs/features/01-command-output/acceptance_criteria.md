@@ -28,9 +28,9 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 | `AC-10` | `FR-02` | Happy Path | Concrete failure lines | Verified | `command_output/AC-10` cases in `test/command-output.test.ts` |
 | `AC-11` | `FR-02` | Boundary & Edge Cases | Failure context and repeated errors | Verified | `command_output/AC-11` cases in `test/command-output.test.ts` |
 | `AC-12` | `FR-03` | Happy Path | Text redaction on both paths | Verified | `command_output/AC-12` cases in `test/command-output.test.ts` |
-| `AC-13` | `FR-03` | Boundary & Edge Cases | Interrupted redaction | Verified | `command_output/AC-13` cases in `test/command-output.test.ts` |
-| `AC-14` | `FR-03` | Boundary & Edge Cases | Explicit redaction opt-out and warnings | Pending | partial: existing opt-out fixtures |
-| `AC-15` | `FR-04` | Happy Path | Config precedence and check rules | Pending | partial: existing check-rule fixtures |
+| `AC-13` | `FR-03` | Boundary & Edge Cases | Interrupted redaction | Verified | `command_output/AC-13` cases in `test/command-output.test.ts`, including protected partials |
+| `AC-14` | `FR-03` | Boundary & Edge Cases | Explicit redaction opt-out and warnings | Pending | partial: `command_output/AC-14` cases verify warning content and capture isolation. Warning order is confirmed by source inspection. |
+| `AC-15` | `FR-04` | Happy Path | Config precedence and check rules | Verified | `command_output/AC-15` cases in `test/command-output.test.ts` |
 | `AC-16` | `FR-04` | Validation & Error Handling | Invalid settings | Verified | `command_output/AC-16` cases in `test/command-output.test.ts` |
 | `AC-17` | `FR-04` | Boundary & Edge Cases | Cap, draining and working memory | Verified | `command_output/AC-17` cases for byte limits, cap and drain, and relative peak RSS |
 | `AC-18` | `FR-04` | Happy Path | Safe storage root | Verified | `command_output/AC-18` cases in `test/command-output.test.ts` |
@@ -45,10 +45,10 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 | `AC-27` | `FR-02` | Happy Path | Successful structured stdout with stderr | Pending | — |
 | `AC-28` | `FR-02`, `FR-04` | Boundary & Edge Cases | Cap and interruption with partial diagnostics | Pending | — |
 | `AC-29` | `FR-02`, `FR-04` | Validation & Error Handling | Mixed capture without a finalized file | Pending | — |
-| `AC-30` | `FR-03`, `FR-04` | Boundary & Edge Cases | Masking authority and compatibility | Pending | — |
+| `AC-30` | `FR-03`, `FR-04` | Boundary & Edge Cases | Masking authority and compatibility | Verified | `command_output/AC-30` masking authority, invalid settings and protected partials in `test/command-output.test.ts` |
 | `AC-31` | `FR-05` | Boundary & Edge Cases | Doctor reports masking and source | Pending | — |
-| `AC-32` | `FR-03` | Boundary & Edge Cases | Ambiguous counters and numeric credentials | Pending | — |
-| `AC-33` | `FR-02`, `FR-03` | Boundary & Edge Cases | Binary stdout and stderr policy | Pending | — |
+| `AC-32` | `FR-03` | Boundary & Edge Cases | Ambiguous counters and numeric credentials | Verified | `command_output/AC-32` counter and protected partial cases in `test/command-output.test.ts` |
+| `AC-33` | `FR-02`, `FR-03` | Boundary & Edge Cases | Binary stdout and stderr policy | Verified | `command_output/AC-33` binary stderr policy, plus AC-08 verbatim binary, AC-17 shared cap and AC-20 paired retention in `test/command-output.test.ts` |
 | `AC-34` | `FR-02`, `FR-03`, `FR-04` | Boundary & Edge Cases | Short mixed output and legacy captures | Pending | — |
 
 ## 2. Detailed BDD Scenarios

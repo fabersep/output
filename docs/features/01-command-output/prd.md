@@ -8,7 +8,7 @@ last_updated: 2027-01-01
 
 # Command Output — Product Requirements Document (PRD)
 
-Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The review record covers the approved standalone baseline. The follow-up decisions in section 7 are settled. The review record covers the waiver and approval for the revised FR-02–05 and their acceptance scenarios. Implementation evidence is pending. Runtime evidence for the standalone runner is tracked in the acceptance matrix. Setup and diagnostics evidence is linked there as well.
+Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The review record covers the approved standalone baseline. The follow-up decisions in section 7 are settled. The review record covers the waiver and approval for the revised FR-02–05 and their acceptance scenarios. The acceptance matrix tracks implementation evidence by scenario. Runtime evidence for the standalone runner is tracked in the acceptance matrix. Setup and diagnostics evidence is linked there as well.
 
 The package entry point provides `--help` and `--version` independently of command execution or engine setup. See the [architecture](../../architecture.md#9-public-interfaces-contracts--versioning) for the CLI contract.
 
@@ -19,7 +19,7 @@ The package entry point provides `--help` and `--version` independently of comma
 | Explicit runner and full-log discovery | First release | P0 | Developer / coding agent | Draft |
 | Preview, redaction, and bounded storage | First release | P0 | Developer / coding agent | Draft |
 | Explicit setup, undo, diagnostics and coexistence | First release | P0 | Developer | Implemented |
-| Mixed-output diagnostics and masking authority | Follow-up | P0 | Developer / coding agent | Planned |
+| Mixed-output diagnostics and masking authority | Follow-up | P0 | Developer / coding agent | In Progress |
 
 ### Checked Concerns
 
