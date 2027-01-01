@@ -271,6 +271,7 @@ test('command_output/AC-24: doctor checks the selected home, retention and confl
   const clean = snapshot(f.dir);
   const initial = invoke(f, ['doctor']);
   assert.equal(initial.status, 0);
+  assert.match(initial.stdout, /^PASS Text masking: on \(default\)\.$/m);
   assert.match(initial.stdout, /0 finished files/);
   assert.deepEqual(snapshot(f.dir), clean);
   write(f.otherHome, '.faber/output/config.json', '{"max_lines":-91}');
@@ -308,6 +309,66 @@ test('command_output/AC-24: doctor checks the selected home, retention and confl
   assert.match(unsafe.stdout, /WARN max_lines/);
   assert.match(unsafe.stdout, /WARN Storage: check .faber-output/);
   assert.deepEqual(snapshot(f.dir), before);
+});
+
+test('command_output/AC-31: doctor reports configured masking, its source and ignored project opt-outs', (t) => {
+  const f = fixture(t);
+  const nested = path.join(f.project, 'nested');
+  fs.mkdirSync(nested);
+  const cases = [
+    { user: undefined, project: undefined, enabled: true, source: 'default' },
+    { user: undefined, project: true, enabled: true, source: 'project config' },
+    { user: undefined, project: false, enabled: true, source: 'default' },
+    { user: true, project: undefined, enabled: true, source: 'user config' },
+    { user: true, project: true, enabled: true, source: 'project config' },
+    { user: true, project: false, enabled: true, source: 'user config' },
+    { user: false, project: undefined, enabled: false, source: 'user config' },
+    { user: false, project: true, enabled: true, source: 'project config' },
+    { user: false, project: false, enabled: false, source: 'user config' },
+  ] as const;
+  for (const settings of cases) {
+    write(f.home, '.faber/output/config.json', JSON.stringify({ redact_secrets: settings.user }));
+    write(f.project, '.faber-output.json', JSON.stringify({ redact_secrets: settings.project }));
+    const before = snapshot(f.dir);
+    const result = invoke(f, ['doctor'], nested);
+    const ignoresProjectSetting = settings.project === false;
+    assert.equal(result.status, !settings.enabled || ignoresProjectSetting ? 1 : 0);
+    const output = result.stdout.split('\n');
+    assert.ok(output.includes('PASS Output configuration is valid.'));
+    const state = settings.enabled ? 'PASS Text masking: on' : 'WARN Text masking: off';
+    assert.ok(output.some((line) => line.startsWith(`${state} (${settings.source}).`)));
+    assert.equal(
+      output.some((line) => line.startsWith('WARN Text masking: ignored project redact_secrets: false.')),
+      ignoresProjectSetting,
+    );
+    assert.match(result.stdout, /^INFO --no-redact can disable text masking for one run\. Binary stdout bypasses text masking\.$/m);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(snapshot(f.dir), before);
+  }
+});
+
+test('command_output/AC-31: invalid settings leave doctor masking unresolved without changing files', (t) => {
+  const f = fixture(t);
+  const nested = path.join(f.project, 'nested');
+  fs.mkdirSync(nested);
+  const cases = [
+    { user: '{"redact_secrets": false}', project: '{"redact_secrets": "synthetic_invalid_value"}', error: /redact_secrets must be true or false/ },
+    { user: '{"redact_secrets":', project: '{}', error: /Cannot read a JSON settings object/ },
+  ];
+  for (const { user, project, error } of cases) {
+    write(f.home, '.faber/output/config.json', user);
+    write(f.project, '.faber-output.json', project);
+    const before = snapshot(f.dir);
+    const result = invoke(f, ['doctor'], nested);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, error);
+    assert.match(result.stdout, /^WARN .*Text masking is unresolved\.$/m);
+    assert.doesNotMatch(result.stdout, /Output configuration is valid|Text masking: (?:on|off)|synthetic_invalid_value/);
+    assert.match(result.stdout, /^PASS Storage: 0 finished files/m);
+    assert.match(result.stdout, /^INFO --no-redact.*Binary stdout bypasses text masking/m);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(snapshot(f.dir), before);
+  }
 });
 
 test('command_output/AC-25: an existing Atlas setup and its hook are preserved when Output runs and undoes its own block', (t) => {

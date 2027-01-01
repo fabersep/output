@@ -41,3 +41,5 @@ Copy only the wanted settings from Atlas into project `.faber-output.json` or us
 ## Diagnostics
 
 `faber-output doctor` reads the Output config, storage safety and retention, the Claude Code guidance block, and detectable Atlas conflicts. It reports counts and next steps without changing settings or deleting files. A warning returns exit status 1. An informational result alone is compatible with exit status 0. This includes a project that has yet to offload a command. The checks use `FABER_USER_HOME` when set and the user home otherwise.
+
+Doctor reports the configured text masking state and whether it comes from defaults, user config or project config. Masking off, an ignored project opt-out, or invalid configuration produces a warning. If configuration is invalid, the masking state is unresolved. A command run with `--no-redact` can override the configured state for that invocation. Binary stdout bypasses text masking.

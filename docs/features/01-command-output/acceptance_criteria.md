@@ -46,7 +46,7 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 | `AC-28` | `FR-02`, `FR-04` | Boundary & Edge Cases | Cap and interruption with partial diagnostics | Pending | — |
 | `AC-29` | `FR-02`, `FR-04` | Validation & Error Handling | Mixed capture without a finalized file | Pending | — |
 | `AC-30` | `FR-03`, `FR-04` | Boundary & Edge Cases | Masking authority and compatibility | Verified | `command_output/AC-30` masking authority, invalid settings and protected partials in `test/command-output.test.ts` |
-| `AC-31` | `FR-05` | Boundary & Edge Cases | Doctor reports masking and source | Pending | — |
+| `AC-31` | `FR-05` | Boundary & Edge Cases | Doctor reports masking and source | Verified | `command_output/AC-31` configured policy and invalid settings cases in `test/setup.test.ts` |
 | `AC-32` | `FR-03` | Boundary & Edge Cases | Ambiguous counters and numeric credentials | Verified | `command_output/AC-32` counter and protected partial cases in `test/command-output.test.ts` |
 | `AC-33` | `FR-02`, `FR-03` | Boundary & Edge Cases | Binary stdout and stderr policy | Verified | `command_output/AC-33` binary stderr policy, plus AC-08 verbatim binary, AC-17 shared cap and AC-20 paired retention in `test/command-output.test.ts` |
 | `AC-34` | `FR-02`, `FR-03`, `FR-04` | Boundary & Edge Cases | Short mixed output and legacy captures | Pending | — |
