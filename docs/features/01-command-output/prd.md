@@ -2,13 +2,13 @@
 id: feature.command_output.prd
 type: prd
 feature: command_output
-status: verified
+status: in_review
 last_updated: 2027-01-01
 ---
 
 # Command Output — Product Requirements Document (PRD)
 
-Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The owner approved the standalone scope below. Runtime evidence for the standalone runner is tracked in the acceptance matrix. Setup and diagnostics evidence is linked there as well.
+Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The review record covers the approved standalone baseline. The proposed follow-up in FR-02–05 and its pending scenarios require their own review and approval. Runtime evidence for the standalone runner is tracked in the acceptance matrix. Setup and diagnostics evidence is linked there as well.
 
 The package entry point provides `--help` and `--version` independently of command execution or engine setup. See the [architecture](../../architecture.md#9-public-interfaces-contracts--versioning) for the CLI contract.
 
@@ -19,12 +19,13 @@ The package entry point provides `--help` and `--version` independently of comma
 | Explicit runner and full-log discovery | First release | P0 | Developer / coding agent | Draft |
 | Preview, redaction, and bounded storage | First release | P0 | Developer / coding agent | Draft |
 | Explicit setup, undo, diagnostics and coexistence | First release | P0 | Developer | Implemented |
+| Mixed-output diagnostics and masking authority | Follow-up | P0 | Developer / coding agent | Planned |
 
 ### Checked Concerns
 
 | Concern | Mark | Evidence or Reason |
 | :--- | :--- | :--- |
-| Standalone support and test evidence | GAP-01 | The target has no implementation. Verify all contracts against the standalone package. |
+| Standalone support and test evidence | GAP-01 | Standalone baseline evidence is linked in the acceptance matrix. The follow-up scenarios await implementation evidence. |
 | Automated host hooks, Scout, Quiet Tests and metrics | None | Compared Atlas feature 05 and its setup source. Deferred for this release. |
 | Cross-user or hosted storage | N/A | Project-local files used by the invoking user. |
 
@@ -57,17 +58,22 @@ Planning assumptions are one local project per invocation, occasional multi-mega
 - Cleaned text within both 40 lines and 4096 bytes passes directly through with no writes. In auto mode, direct `cat`, `head`, `tail`, `nl`, and `sed` text uses the larger of `max_read_bytes` (30,000 by default) and `max_bytes` regardless of line count. Binary, larger reads and explicit modes follow ordinary rules. Empty output preserves status with no framing or writes.
 
 ### FR-02: Preview and log discovery
-- For large successful checks print one PASS line with exit status, line and byte counts, elapsed time, redaction count when positive, safe command label and path. `--mode auto|check|general` selects classification. Emit a card for other offloads and interruptions, and for capped successes. Include status, size, type, applicable warning and every available path. Use an unambiguous path discoverable from nested directories. When storage fails, omit any nonexistent path.
+- For uncapped, saved, successful text checks that do not require a mixed-output card, print one PASS line with exit status, line and byte counts, elapsed time, redaction count when positive, safe command label and path. `--mode auto|check|general` selects classification. Emit a card for other offloads and interruptions, and for capped successes. Include status, size, type, applicable warning and every available path. Use an unambiguous path discoverable from nested directories. When storage fails, omit any nonexistent path.
 - Detect content from stdout. Use bounded head/tail for text, shape and sample for JSON/NDJSON, and an outline for successful Markdown with at least two headings outside fences. JSON classification parses at most 2 MiB of stdout or the lower capture cap. Malformed or truncated JSON falls back to text. Binary magic or NUL in the first 8 KiB triggers metadata-only preview, verbatim stdout within cap, and an independently redacted stderr companion if present. Invalid UTF-8 alone remains text and is saved without replacement outside cleaned/redacted regions.
+- For offloaded JSON or NDJSON stdout with any child stderr bytes, including whitespace, trailing fragments, or bytes seen only after the cap, retain a single combined `.log` and emit a card even for a successful recognized check. Wrapper notices do not count as child stderr. Keep the existing best-effort capture order. Report in the card that the streams were combined and that the original structured stdout may be unrecoverable. Users who need a machine-readable export should run the producer directly with separate stdout and stderr.
+- In a mixed card show bounded, cleaned stderr diagnostics first. Prefer concrete errors on failure and warnings on success, with a bounded stderr excerpt as fallback. On failure or interruption omit the structured sample. On success a bounded sample may follow diagnostics within the existing preview limits. Keep stderr priority if a cap prevents classification and the available stdout prefix starts with a JSON object or array after optional whitespace. Use text fallback for incomplete or invalid structured content. On failure with clean structured stdout, present the failed status first and label any sample as stdout, separate from failure diagnostics.
+- For recognized JSON or NDJSON stdout with no child stderr, keep the existing structured preview, filename extension and check-mode behavior when the finalized cleaned text is valid in that format. Capped, incomplete or invalid retained text uses `.log`. The extension describes the file contents and does not indicate command success.
 - A failing text or TAP run gets a text card even with Markdown-like headings. Select up to ten useful matching errors, prioritizing concrete diagnostics over generic failure mentions. Collapse repeats within the same context, show counts and source line numbers, associate file or failed-test headings, and retain the final matching summary when present. Preserve display order by source line. Defaults are five head and five tail lines, with a failure tail of at least ten. Clamp displayed lines to 200 characters by default with visible clipping.
-- Every saved path is accompanied by targeted read/search guidance, with no delegation dependency. Offloaded text retains captured content except for ANSI cleanup, redaction and capture caps. After a cap, clearly mark tail or error lines beyond the saved portion as unavailable in the file.
+- Every saved path is accompanied by targeted read/search guidance, with no delegation dependency. Offloaded text retains captured content except for ANSI cleanup, redaction and capture caps. Give file line references only for complete lines at their actual saved positions, including complete final lines without a newline. Mark diagnostics as unavailable in the file if the capture clipped them, they were unsaved, or they are preview-only, including when finalization fails. Display clipping alone does not invalidate a reference to a fully retained line. Preserve the child status through caps, storage failure and interruption.
 
 ### FR-03: Redaction and sensitive storage
 - Text redaction defaults on and applies to both display and persistence before any disk write, including partials. Cover known token patterns, URL credentials, PEM private key blocks and anchored sensitive assignments, across chunk and long-line boundaries. Preserve ordinary identifiers and report the replacement count where a summary or card is emitted.
-- Explicit `--no-redact` or config can disable filtering. Binary stdout is outside text redaction. Document these limits and keep argument values out of log names and display labels.
+- A valid per-run `--no-redact` overrides the configured policy. Otherwise project `redact_secrets: true` enables masking, then an explicit user setting applies, then the enabled default. Project `redact_secrets: false` is accepted and ignored. Report one actionable wrapper warning for the ignored project value and one for effective masking off, as applicable, on stderr before spawn. Identify the source of effective masking off (user config or per-run flag) without echoing command arguments, output, or config contents. This applies to short and empty runs as well as offloads.
+- Keep conservative matching for ambiguous token-like assignments, including bare decimal values on labels such as `tokens` and `TokenCount`. Mask numeric credentials as well as nonnumeric credentials. Document that ordinary token counters may be hidden and that a trusted producer run directly is the route to original counters. Masking is pattern-based and cannot identify every secret.
+- Binary stdout is outside text redaction and retains its binary path and metadata-only preview. Apply the same effective text policy to its stderr companion and to displayed stderr. Keep argument values out of log names and display labels.
 
 ### FR-04: Configuration, limits and retention
-- Precedence is CLI over root `.faber-output.json` over `$FABER_USER_HOME/.faber/output/config.json` (default home fallback) over defaults. Reject invalid limits, mode or cap relations before running the child or writing files. Config layers are regular JSON files up to 64 KiB, and sizes must resolve to at least one byte. Check rules match executable/subcommand tokens, allow one recognized runner prefix and applicable colon variants, and ignore later arbitrary arguments. Retain Atlas's built-in check list with explicit additions and removals in Output config.
+- For settings other than `redact_secrets`, precedence is CLI over root `.faber-output.json` over `$FABER_USER_HOME/.faber/output/config.json` (default home fallback) over defaults. Resolve masking as specified in FR-03. Validate each config layer, including a project masking value that would be ignored. Reject invalid values, mode or cap relations before running the child or writing files. Config layers are regular JSON files up to 64 KiB, and sizes must resolve to at least one byte. Check rules match executable/subcommand tokens, allow one recognized runner prefix and applicable colon variants, and ignore later arbitrary arguments. Retain Atlas's built-in check list with explicit additions and removals in Output config.
 - Use the detected Git worktree root, or caller directory outside Git. Reject home and filesystem root for storage even if a Git root resolves there. Save in `.faber-output/logs/` only after checking the self-ignoring `.gitignore`, excluding symlinked or unsafe paths and using restrictive permissions. No storage root or write access yields an in-memory preview with warning and the child result.
 - Count incoming bytes toward `max_capture_mb`, default min(10 MiB, total limit). Reject an explicit cap above the total. Drain after the cap, keep bounded tail and failure buffers, preserve status and label truncation. Keep bounded memory for multi-megabyte single lines.
 - Assign collision-resistant names and publish complete logs atomically. Prune only recognized, oldest finished files, excluding results still being finalized and reported by active invocations. Keep the binary and stderr companion together for retention. Ignore unrelated files. Remove owned partials whose process is provably dead. An old partial with a live identity or ambiguous ownership must survive. Doctor reports aged ambiguous partials and leaves them in place. Count and size limits apply after concurrent runs settle, subject to protected current results.
@@ -75,7 +81,7 @@ Planning assumptions are one local project per invocation, occasional multi-mega
 ### FR-05: Opt-in setup, undo and doctor
 - A package install and explicit run make no host configuration changes. `faber-output init --engine claude-code --preview` shows precise planned changes without writes. Explicit apply adds or updates only an owned guidance block in the selected home’s `.claude/CLAUDE.md` after checking for Atlas Output guidance or an active Atlas output wrapper. Remove conflicts explicitly with the existing product's own tooling or choose manual use. A conflict leaves shared files unchanged.
 - Repeat apply is idempotent. Undo removes only intact owned changes, preserves unrelated content and backups, and refuses ambiguous edits with a diagnostic. A failed update leaves the previous valid file. Provide manual guidance for Codex, Cursor and Antigravity with no managed writes for those engines.
-- `faber-output doctor` checks Output config, storage and ignore safety, retention, aged partials, and detectable coexistence conflicts without modifying files. Explain where to check manual guidance. See [setup and coexistence](../../setup.md) for the keep-Atlas, switch-guidance, and undo paths. Use a single wrapping route for each invocation.
+- `faber-output doctor` checks Output config, storage and ignore safety, retention, aged partials, and detectable coexistence conflicts without modifying files. Report the effective configured text masking state and its source (default, user or project), plus any ignored project disable. Include that a per-run opt-out can change the configured result and that binary stdout bypasses masking. Effective masking off, ignored project disables and invalid configuration are WARN findings. Return 1 if any WARN is present and 0 otherwise. With invalid configuration, report masking as unresolved. Explain where to check manual guidance. See [setup and coexistence](../../setup.md) for the keep-Atlas, switch-guidance, and undo paths. Use a single wrapping route for each invocation.
 
 ## 5. Primary User / Execution Flow
 
@@ -101,6 +107,9 @@ flowchart TD
 | Malformed or conflicting host guidance | Show cause and leave host configuration intact. |
 | Atlas installed | Explicit runs use independent storage and configuration. Migration is manual and reversible. |
 | Binary or uncaught token pattern | Document residual risk and protect storage. |
+| Existing project masking opt-out | Apply FR-03 on the next run, warn, and keep existing configuration and captures intact. |
+| Existing mixed capture with a structured extension | Apply the new naming policy to new captures. Existing files remain readable as text and follow ordinary retention. |
+| Short mixed text or small output near a threshold | Retain FR-01 pass-through, including existing byte and line limits. Wrapper policy warnings go to stderr. |
 
 ## 7. Decisions & Rejected Alternatives
 
@@ -117,6 +126,9 @@ flowchart TD
 | OQ-01 | Core, preview delta, deferred items and engine/platform boundaries were approved. | First-release scope | Resolved |
 | OQ-02 | The owner waived the discussion and approved this PRD and BDD. See the review record. | Implementation gate | Resolved |
 | OQ-03 | The private target repository and initial branch are available. | Bootstrap | Resolved |
+| OQ-04 | Approve the proposed masking authority, warning behavior and conservative treatment of ambiguous counters. | Compatibility and text exposure | Open |
+| OQ-05 | Approve one mixed `.log` with diagnostics first. A separate stdout file and stderr companion could retain usable structured stdout and would require rules for shared caps, partial failure and paired retention. | File format and recoverability | Open |
+| OQ-06 | Complete scoped discussion or obtain an owner waiver, followed by owner approval of the revised PRD and BDD. | Follow-up implementation gate | Open |
 
 ## 9. Review & Approval Record
 

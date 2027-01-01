@@ -2,13 +2,13 @@
 id: feature.command_output.acceptance_criteria
 type: acceptance_criteria
 feature: command_output
-status: verified
+status: in_review
 last_updated: 2027-01-01
 ---
 
 # Command Output — Acceptance Criteria (BDD)
 
-Review and approval are recorded in [prd.md](prd.md). All evidence below must come from the standalone package.
+Review and approval are recorded in [prd.md](prd.md). All evidence below must come from the standalone package. Pending scenarios cover the proposed masking and mixed-output follow-up.
 
 Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and invalid arguments in a disposable home. Runner evidence lives in [command-output.test.ts](../../../test/command-output.test.ts). Test names identify the scenarios they exercise. Setup, coexistence and diagnostics evidence is in [setup.test.ts](../../../test/setup.test.ts), using disposable homes.
 
@@ -22,15 +22,15 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 | `AC-04` | `FR-01` | Boundary & Edge Cases | Signals during capture | Verified | `command_output/AC-04` cases in `test/command-output.test.ts` |
 | `AC-05` | `FR-02` | Happy Path | Passing check and full-log discovery | Verified | `command_output/AC-05` cases in `test/command-output.test.ts` |
 | `AC-06` | `FR-02` | Happy Path | Large text preview | Verified | `command_output/AC-06` cases in `test/command-output.test.ts` |
-| `AC-07` | `FR-02` | Happy Path | Structured previews | Verified | `command_output/AC-07` cases in `test/command-output.test.ts` |
+| `AC-07` | `FR-02` | Happy Path | Clean structured previews and files | Pending | partial: existing structured preview fixtures |
 | `AC-08` | `FR-02` | Boundary & Edge Cases | Binary and malformed text | Verified | `command_output/AC-08` cases in `test/command-output.test.ts` |
 | `AC-09` | `FR-02` | Boundary & Edge Cases | Mode and truncation behavior | Verified | `command_output/AC-09` cases in `test/command-output.test.ts` |
 | `AC-10` | `FR-02` | Happy Path | Concrete failure lines | Verified | `command_output/AC-10` cases in `test/command-output.test.ts` |
 | `AC-11` | `FR-02` | Boundary & Edge Cases | Failure context and repeated errors | Verified | `command_output/AC-11` cases in `test/command-output.test.ts` |
 | `AC-12` | `FR-03` | Happy Path | Text redaction on both paths | Verified | `command_output/AC-12` cases in `test/command-output.test.ts` |
 | `AC-13` | `FR-03` | Boundary & Edge Cases | Interrupted redaction | Verified | `command_output/AC-13` cases in `test/command-output.test.ts` |
-| `AC-14` | `FR-03` | Boundary & Edge Cases | Explicit redaction opt-out | Verified | `command_output/AC-14` cases in `test/command-output.test.ts` |
-| `AC-15` | `FR-04` | Happy Path | Config precedence and check rules | Verified | `command_output/AC-15` cases in `test/command-output.test.ts` |
+| `AC-14` | `FR-03` | Boundary & Edge Cases | Explicit redaction opt-out and warnings | Pending | partial: existing opt-out fixtures |
+| `AC-15` | `FR-04` | Happy Path | Config precedence and check rules | Pending | partial: existing check-rule fixtures |
 | `AC-16` | `FR-04` | Validation & Error Handling | Invalid settings | Verified | `command_output/AC-16` cases in `test/command-output.test.ts` |
 | `AC-17` | `FR-04` | Boundary & Edge Cases | Cap, draining and working memory | Verified | `command_output/AC-17` cases for byte limits, cap and drain, and relative peak RSS |
 | `AC-18` | `FR-04` | Happy Path | Safe storage root | Verified | `command_output/AC-18` cases in `test/command-output.test.ts` |
@@ -41,6 +41,15 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 | `AC-23` | `FR-05` | Happy Path | Manual host guidance | Verified | `command_output/AC-23` cases in `test/setup.test.ts` |
 | `AC-24` | `FR-05` | Happy Path | Read-only diagnostics | Verified | `command_output/AC-24` cases in `test/setup.test.ts` |
 | `AC-25` | `FR-05` | Boundary & Edge Cases | Coexistence and migration | Verified | `command_output/AC-25` cases in `test/setup.test.ts` |
+| `AC-26` | `FR-02` | Validation & Error Handling | Failed structured stdout with stderr | Pending | — |
+| `AC-27` | `FR-02` | Happy Path | Successful structured stdout with stderr | Pending | — |
+| `AC-28` | `FR-02`, `FR-04` | Boundary & Edge Cases | Cap and interruption with partial diagnostics | Pending | — |
+| `AC-29` | `FR-02`, `FR-04` | Validation & Error Handling | Mixed capture without a finalized file | Pending | — |
+| `AC-30` | `FR-03`, `FR-04` | Boundary & Edge Cases | Masking authority and compatibility | Pending | — |
+| `AC-31` | `FR-05` | Boundary & Edge Cases | Doctor reports masking and source | Pending | — |
+| `AC-32` | `FR-03` | Boundary & Edge Cases | Ambiguous counters and numeric credentials | Pending | — |
+| `AC-33` | `FR-02`, `FR-03` | Boundary & Edge Cases | Binary stdout and stderr policy | Pending | — |
+| `AC-34` | `FR-02`, `FR-03`, `FR-04` | Boundary & Edge Cases | Short mixed output and legacy captures | Pending | — |
 
 ## 2. Detailed BDD Scenarios
 
@@ -66,9 +75,9 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 
 #### Scenario AC-07: Structured previews
 
-- **GIVEN** Large JSON with stderr warnings, NDJSON, and successful Markdown with headings outside fences.
-- **WHEN** Run the fixtures.
-- **THEN** The card shows the respective bounded shape/sample, counts or outline, and stdout determines type while stderr stays in the capture.
+- **GIVEN** Separate large valid JSON and multi-record NDJSON stdout fixtures without stderr, and genuine successful Markdown with headings outside fences.
+- **WHEN** Run the fixtures in general mode and repeat clean structured output in check mode with exit 0 and a nonzero exit.
+- **THEN** The card shows the respective bounded shape/sample, counts or outline. The finalized JSON parses as one document and the NDJSON parses one record per nonempty line using the existing `.json` extension. A successful uncapped clean check with a finalized file prints one PASS line. A failed clean structured check reports the exact failure and labels any sample as stdout.
 
 #### Scenario AC-10: Concrete failure lines
 
@@ -86,7 +95,7 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 
 - **GIVEN** Distinct global and root values, a CLI override, and configured additions and removals.
 - **WHEN** Run a matrix of basename, recognized prefix, colon suffix and later-argument variants.
-- **THEN** Precedence is CLI, project, global, defaults; only supported leading tokens select check mode.
+- **THEN** For non-masking settings, precedence is CLI, project, user, then defaults. Only supported leading tokens select check mode. See AC-30 for masking.
 
 #### Scenario AC-18: Safe storage root
 
@@ -111,6 +120,12 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 - **GIVEN** Independent Output and Atlas settings, stale or suspicious partials and unsafe ignore settings.
 - **WHEN** Run doctor and compare filesystem snapshots.
 - **THEN** Doctor reports actionable relevant findings, explains manual checks, and writes nothing.
+
+#### Scenario AC-27: Successful structured stdout with stderr
+
+- **GIVEN** A successful recognized check offloads valid JSON or NDJSON and emits a warning on child stderr. Separate cases emit a final stderr fragment without a newline, whitespace only, or a wrapper notice with clean child stderr.
+- **WHEN** Run each case in check mode.
+- **THEN** Child stderr yields a successful card and one combined `.log`. The card presents useful bounded stderr before any structured sample and warns about loss of recoverability. A retained final stderr fragment has a file reference only if it is a complete line at that saved position. Whitespace alone still triggers the combined format. A wrapper notice alone keeps the clean structured file and PASS.
 
 ### Group B: Boundary & Edge Cases
 
@@ -152,9 +167,9 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 
 #### Scenario AC-14: Explicit redaction opt-out
 
-- **GIVEN** A synthetic secret is present in output.
-- **WHEN** Set the opt-out in config or use --no-redact.
-- **THEN** The configured opt-out preserves the fixture bytes and the guidance describes the privacy implications.
+- **GIVEN** A child writes a synthetic sensitive assignment as short output and as an offload, and another child emits no output.
+- **WHEN** Run once per fixture with a user opt-out and no strengthening project setting, then with `--no-redact` and project masking on.
+- **THEN** The opt-out preserves the fixture value in child output and retained text where applicable. Wrapper stderr warns before the child starts and identifies user config or the flag. The warning omits the synthetic value and does not enter stdout, the saved file, or child capture counts. Short and empty runs create no log and preserve the child status.
 
 #### Scenario AC-17: Cap, draining and working memory
 
@@ -173,6 +188,50 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 - **GIVEN** A project has existing Atlas configuration, logs and guidance.
 - **WHEN** Run Output explicitly and exercise setup preview and supported undo.
 - **THEN** Output state stays in its namespace, Atlas files are unchanged, and documentation explains manual config copying and guidance selection.
+
+#### Scenario AC-28: Cap and interruption with partial diagnostics
+
+- **GIVEN** Both child streams produce bytes. Structured stdout crosses the capture cap. A diagnostic is fully retained, another is only partly retained or ends beyond the cap, and a third arrives after the cap. A separate mixed run is interrupted while a partial exists.
+- **WHEN** Run the capped fixture to completion and interrupt the active fixture with SIGTERM.
+- **THEN** The capped and interrupted results show bounded stderr first and preserve the respective child status and exit 143. Finalized mixed files use `.log` within the existing cap. Only complete retained diagnostics link to their exact combined-file lines. Partial or absent lines are marked unavailable. The wrapper reports only finalized paths and never presents an interrupted sample as a result.
+
+#### Scenario AC-30: Masking authority and compatibility
+
+- **GIVEN** User and project settings independently take absent, true and false values, with and without the per-run flag. Each valid case emits a synthetic sensitive assignment on short and offloaded paths. Invalid values in either file are separate cases.
+- **WHEN** Run each combination.
+- **THEN** The first applicable decision in the table governs printed and stored text. An explicit project false always produces an ignored-setting warning. Effective off always produces its source warning. Config files are not rewritten. An invalid value causes exit 2, names the invalid setting and creates neither the child's spawn marker nor a log.
+
+| First applicable input | Masking | Effective source |
+| :--- | :--- | :--- |
+| `--no-redact` | Off | Per-run flag |
+| Project true | On | Project config |
+| User true | On | User config |
+| User false | Off | User config |
+| No applicable explicit input | On | Default |
+
+#### Scenario AC-31: Doctor reports masking and source
+
+- **GIVEN** An otherwise healthy project and disposable home with each configured outcome in AC-30 and a separate malformed config case.
+- **WHEN** Run doctor from a nested project directory.
+- **THEN** Doctor reports state and source, warns when off or when project false was ignored, and describes the per-run and binary limits. Invalid config yields unresolved masking and an actionable warning. Any WARN exits 1 and clean cases exit 0. Filesystem snapshots match before and after doctor.
+
+#### Scenario AC-32: Ambiguous counters and numeric credentials
+
+- **GIVEN** Text includes bare decimal `tokens` and `TokenCount` fields, numeric sensitive assignments such as `API_TOKEN` and `PASSWORD`, a nonnumeric credential and an ordinary `items: 42` counter. Fixtures cover both child streams, short runs, offloads and a persisted partial.
+- **WHEN** Run with masking enabled, including a fixture with a supported secret across chunks.
+- **THEN** Ambiguous token counters and recognized credential values are absent from all printed and persisted text. The ordinary counter is unchanged. A displayed redaction count includes the token-counter replacements and does not count ordinary values.
+
+#### Scenario AC-33: Binary stdout and stderr policy
+
+- **GIVEN** Binary stdout and text stderr with a synthetic sensitive assignment.
+- **WHEN** Run with defaults and repeat with the per-run opt-out.
+- **THEN** The bounded binary file remains verbatim and the card exposes metadata without raw binary content. The stderr companion and preview follow effective masking in each run. The opt-out warning is on wrapper stderr. Binary and companion retain their existing paired retention and shared cap.
+
+#### Scenario AC-34: Short mixed output and legacy captures
+
+- **GIVEN** Short structured stdout with stderr and fixtures at and above configured byte and line thresholds, including multibyte characters. An existing mixed `.json` file is present below retention limits.
+- **WHEN** Run with valid masking configuration and thresholds.
+- **THEN** Output within both limits passes through without a log or a card. Output above either limit follows offload rules. The existing mixed file remains readable as text with its original name and bytes, and is subject to normal retention.
 
 ### Group C: Validation & Error Handling
 
@@ -199,3 +258,15 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 - **GIVEN** Fixtures cover Atlas wrapping, malformed config and edited owned guidance.
 - **WHEN** Preview or apply setup, or undo edited guidance.
 - **THEN** Output reports the conflict or ambiguity and leaves shared files intact.
+
+#### Scenario AC-26: Failed structured stdout with stderr
+
+- **GIVEN** An offloaded JSON array sampled as successful records and child stderr with a concrete failure after generic notices, plus an equivalent NDJSON case.
+- **WHEN** Each child exits 42.
+- **THEN** A FAIL card exits 42 and shows bounded concrete stderr before any general context, with no structured sample. One finalized `.log` contains the captured streams in best-effort arrival order. The card reports possible loss of recoverability and its file references resolve to the actual combined lines.
+
+#### Scenario AC-29: Mixed capture without a finalized file
+
+- **GIVEN** A mixed structured run with useful stderr and either unsafe storage or a failure during capture finalization.
+- **WHEN** The child exits with a chosen nonzero status.
+- **THEN** The bounded in-memory card shows the diagnostic first, reports the storage failure and marks diagnostics as preview-only. It contains no nonexistent path or file line references and preserves the child status.
