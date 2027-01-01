@@ -128,6 +128,7 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | faber-output run | Explicit argv, child status, printable result or saved paths |
 | faber-output init | Engine-specific preview, explicit setup and ownership-aware undo |
 | faber-output doctor | Read-only actionable diagnostics |
+| faber-output --help / --version | CLI usage and package version, available from an empty directory |
 | Project config | .faber-output.json at effective root |
 | User config | $FABER_USER_HOME/.faber/output/config.json, falling back to the user home |
 

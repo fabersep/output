@@ -10,6 +10,8 @@ last_updated: 2027-01-01
 
 Review and approval are recorded in [prd.md](prd.md). All evidence below must come from the standalone package.
 
+Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and invalid arguments in a disposable home. The command-output scenarios below require the runner and setup implementation.
+
 ## 1. Scenario Coverage & Traceability Matrix
 
 | Scenario ID | Requirement | Group | Summary | Status | Evidence |

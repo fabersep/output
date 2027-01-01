@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm pack --dry-run
+      - name: Smoke-test the packed executable
+        shell: bash
+        run: |
+          smoke_dir="$(mktemp -d)"
+          trap 'rm -rf "$smoke_dir"' EXIT
+          mkdir "$smoke_dir/home" "$smoke_dir/project"
+          export HOME="$smoke_dir/home"
+          export FABER_USER_HOME="$smoke_dir/home"
+          expected_version="$(node -p 'require("./package.json").version')"
+          npm pack --pack-destination "$smoke_dir"
+          npm install --global --prefix "$smoke_dir/install" "$smoke_dir"/*.tgz
+          cd "$smoke_dir/project"
+          "$smoke_dir/install/bin/faber-output" --help
+          test "$("$smoke_dir/install/bin/faber-output" --version)" = "$expected_version"
+          test -z "$(ls -A)"
