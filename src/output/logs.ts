@@ -18,6 +18,10 @@ function ensurePrivateDirectory(dir: string): void {
   } catch (cause) {
     if (!codeIs(cause, 'EEXIST')) throw cause;
   }
+  assertPrivateDirectory(dir);
+}
+
+function assertPrivateDirectory(dir: string): void {
   const info = fs.lstatSync(dir);
   if (!info.isDirectory() || (info.mode & 0o077) !== 0 || info.uid !== process.getuid?.()) {
     throw new Error('Storage must be an owned, private directory.');
@@ -42,6 +46,10 @@ function ensureIgnoreFile(dir: string): void {
       fs.unlinkSync(pending);
     }
   }
+  assertIgnoreFile(ignore);
+}
+
+function assertIgnoreFile(ignore: string): void {
   const ignoreInfo = fs.lstatSync(ignore);
   if (!ignoreInfo.isFile() || ignoreInfo.size > 4096) throw new Error('Storage ignore file is unsafe.');
   const fd = fs.openSync(ignore, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
@@ -108,30 +116,72 @@ interface Group {
   mtime: number;
 }
 
-/** Scans only the private log namespace. Concurrent removal is harmless and binary companions are pruned together. */
-export function pruneLogs(dir: string, maxLogs: number, maxBytes: number, keep: string): void {
-  const groups = new Map<string, Group>();
+interface LogFile {
+  base: string;
+  pid: number;
+  file: string;
+  info: fs.Stats;
+  partial: boolean;
+}
+
+function* ownedLogs(dir: string): Generator<LogFile> {
   const names = fs.opendirSync(dir);
   try {
     for (let entry = names.readSync(); entry; entry = names.readSync()) {
       const identity = NAME.exec(entry.name);
       if (!entry.isFile() || !identity) continue;
-      const [, base, pid, ext] = identity;
+      const [, base, pid, extension] = identity;
       const file = path.join(dir, entry.name);
       const info = fs.lstatSync(file, { throwIfNoEntry: false });
-      if (!info?.isFile()) continue;
-      if (ext === 'part' || ext === 'active') {
-        if (writerGone(Number(pid))) unlinkOwned(file);
-        continue;
-      }
-      const group = groups.get(base) ?? { name: base, files: [], size: 0, mtime: info.mtimeMs };
-      group.files.push(file);
-      group.size += info.size;
-      group.mtime = Math.min(group.mtime, info.mtimeMs);
-      groups.set(base, group);
+      if (info?.isFile()) yield { base, pid: Number(pid), file, info, partial: extension === 'part' || extension === 'active' };
     }
   } finally {
     names.closeSync();
+  }
+}
+
+interface LogInspection {
+  count: number;
+  bytes: number;
+  deadPartials: number;
+  agedPartials: number;
+}
+
+export function inspectLogs(root: string, now = Date.now()): LogInspection {
+  const summary: LogInspection = { count: 0, bytes: 0, deadPartials: 0, agedPartials: 0 };
+  const output = path.join(root, '.faber-output');
+  if (!fs.lstatSync(output, { throwIfNoEntry: false })) return summary;
+  assertPrivateDirectory(output);
+  assertIgnoreFile(path.join(output, '.gitignore'));
+  const logs = path.join(output, 'logs');
+  if (!fs.lstatSync(logs, { throwIfNoEntry: false })) return summary;
+  assertPrivateDirectory(logs);
+
+  for (const log of ownedLogs(logs)) {
+    if (log.partial) {
+      if (writerGone(log.pid)) summary.deadPartials++;
+      else if (now - log.info.mtimeMs > 60 * 60 * 1000) summary.agedPartials++;
+    } else {
+      summary.count++;
+      summary.bytes += log.info.size;
+    }
+  }
+  return summary;
+}
+
+/** Scans only the private log namespace. Concurrent removal is harmless and binary companions are pruned together. */
+export function pruneLogs(dir: string, maxLogs: number, maxBytes: number, keep: string): void {
+  const groups = new Map<string, Group>();
+  for (const { base, pid, file, info, partial } of ownedLogs(dir)) {
+    if (partial) {
+      if (writerGone(pid)) unlinkOwned(file);
+      continue;
+    }
+    const group = groups.get(base) ?? { name: base, files: [], size: 0, mtime: info.mtimeMs };
+    group.files.push(file);
+    group.size += info.size;
+    group.mtime = Math.min(group.mtime, info.mtimeMs);
+    groups.set(base, group);
   }
 
   const sorted = [...groups.values()].sort((a, b) => a.mtime - b.mtime || a.name.localeCompare(b.name));

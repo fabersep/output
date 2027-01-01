@@ -47,3 +47,6 @@ jobs:
           TEST_OUTPUT_BIN="$smoke_dir/install/bin/faber-output" node --test \
             --test-name-pattern='small output passes|passing large check|large failure shows|SIGTERM is forwarded' \
             "$project_root/dist/test/command-output.test.js"
+          TEST_OUTPUT_BIN="$smoke_dir/install/bin/faber-output" node --test \
+            --test-name-pattern='Claude preview|manual guidance|doctor checks|existing Atlas setup' \
+            "$project_root/dist/test/setup.test.js"

@@ -2,7 +2,9 @@
 import { readFile } from 'node:fs/promises';
 
 const usage = 'Usage: faber-output [--help | --version]\n'
-  + '       faber-output run [options] -- <command> [args...]';
+  + '       faber-output run [options] -- <command> [args...]\n'
+  + '       faber-output init --engine <engine> [--preview] [--undo]\n'
+  + '       faber-output doctor';
 
 async function printVersion(): Promise<void> {
   const manifestUrl = new URL('../../package.json', import.meta.url);
@@ -35,7 +37,10 @@ if (extra.length === 0 && (option === undefined || option === '--help' || option
 } else if (option === 'run') {
   const { runCli } = await import('./output/cli.js');
   process.exitCode = await runCli(extra);
+} else if (option === 'init' || option === 'doctor') {
+  const { setupCli } = await import('./setup/cli.js');
+  process.exitCode = setupCli(option, extra);
 } else {
-  console.error(`faber-output: expected run, --help or --version.\n${usage}`);
+  console.error(`faber-output: expected run, init, doctor, --help or --version.\n${usage}`);
   process.exitCode = 2;
 }

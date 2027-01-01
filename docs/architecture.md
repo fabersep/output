@@ -7,7 +7,7 @@ last_updated: 2027-01-01
 
 # FaberSEP Output — Architecture Guide
 
-Design rows describe the proposed architecture for the approved feature scope. Module paths reflect the implemented runner and describe the intended placement of setup and diagnostics. See the [feature contract](features/01-command-output/prd.md).
+Design rows describe the proposed architecture for the approved feature scope. Module paths reflect the implemented runner, setup and diagnostics. See the [feature contract](features/01-command-output/prd.md).
 
 ## 1. System Context & Purpose
 
@@ -22,7 +22,7 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | <a id="arc-02"></a>`ARC-02` | Architecture style (CLI) | Proposed | Single npm CLI with independent local state | src/ | Keep the runner usable without setup |
 | <a id="arc-03"></a>`ARC-03` | Layers & dependency direction (CLI) | Proposed | CLI dispatches to runner or setup/doctor; capture and storage have narrow responsibilities | src/ | No host integration dependency in the runner |
 | <a id="arc-04"></a>`ARC-04` | Repository structure & workspace (CLI) | Proposed | Single package, docs, fixtures and tests | package.json, docs/, test/ | Keep repository and package independent of Atlas |
-| <a id="arc-05"></a>`ARC-05` | Languages, runtimes & frameworks (CLI) | Proposed | Strict TypeScript and Node.js ESM; Node 22/24 on Linux and macOS, pending CI | package.json, tsconfig.json | Use supported Node standard modules |
+| <a id="arc-05"></a>`ARC-05` | Languages, runtimes & frameworks (CLI) | Proposed | Strict TypeScript and Node.js ESM; Node 22/24 on Linux and macOS, exercised in CI | package.json, tsconfig.json | Use supported Node standard modules |
 
 ## 3. Rules for New Code
 
@@ -76,7 +76,7 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | src/bin.ts | CLI dispatch | Command modules | Thin entry point |
 | src/output/run.ts, src/output/capture.ts | Child lifecycle, redaction, capture and card | Config, storage, Node APIs | Bounded streaming |
 | src/output/logs.ts | Root, paths, finalization, retention | Node filesystem and path APIs | No host settings |
-| src/setup/, src/doctor.ts | Plan or apply guidance; diagnose | Config, read-only storage checks, Node APIs | Separate ownership |
+| src/setup/, src/setup/doctor.ts | Plan or apply guidance; diagnose | Config, read-only storage checks, Node APIs | Separate ownership |
 
 ## 6. Request & Execution Pipeline
 
@@ -90,7 +90,7 @@ Design rows describe the proposed architecture for the approved feature scope. M
 ### Core Data & Execution Flows
 
 - Validate CLI and merged config, resolve storage eligibility, spawn, and drain. Early sanitized bytes stay in a bounded buffer until output qualifies for offload. Use bounded redaction state, a stdout type sample, and head, tail and error buffers. An active marker protects the finalized files until the report reaches stdout. Stream permitted bytes to private partial files, finalize, prune owned captures, and render one result. Signal handling uses the same finalization path.
-- Setup plans an owned host edit against the current file, reports it on preview, and rechecks its input before atomic apply. Undo recognizes only intact ownership markers. Doctor uses the read path only.
+- Setup plans an owned host edit against the current file and reports it on preview. Apply takes an exclusive local lock, rechecks host conflicts and the target file, and atomically replaces the guidance file. Undo checks the body and ownership metadata before removing its block. Doctor uses the same read-only storage checks and reports aged ambiguous partials without deleting them.
 
 ## 7. Data & State
 
@@ -140,8 +140,8 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | <a id="arc-47"></a>`ARC-47` | Secrets management (CLI) | Proposed | Recognized text patterns redacted before output and storage | src/output/capture.ts | Report binary and opt-out limitations |
 | <a id="arc-48"></a>`ARC-48` | Feature flags (CLI) | Proposed | Explicit engine, preview and undo flags only for setup | src/setup/ | No automatic install or rewrite |
 | <a id="arc-49"></a>`ARC-49` | Logging (CLI) | Proposed | Local command captures; concise diagnostics | src/output/logs.ts, src/output/run.ts | No metrics events or raw command labels |
-| <a id="arc-52"></a>`ARC-52` | Error reporting (CLI) | Proposed | Actionable stderr, preview or doctor messages | src/output/run.ts, src/doctor.ts | Keep secrets out and expose persistence failure |
-| <a id="arc-53"></a>`ARC-53` | Health checks (CLI) | Proposed | Read-only structural diagnostics | src/doctor.ts | Never repair files on a diagnostic run |
+| <a id="arc-52"></a>`ARC-52` | Error reporting (CLI) | Proposed | Actionable stderr, preview or doctor messages | src/output/run.ts, src/setup/doctor.ts | Keep secrets out and expose persistence failure |
+| <a id="arc-53"></a>`ARC-53` | Health checks (CLI) | Proposed | Read-only structural diagnostics | src/setup/doctor.ts | Never repair files on a diagnostic run |
 | <a id="arc-55"></a>`ARC-55` | Authorization (CLI) | Proposed | Child runs as invoking user and retains client permissions | src/output/run.ts, src/setup/ | No permission approvals or escalation |
 | <a id="arc-59"></a>`ARC-59` | Date, time & time zones (CLI) | Proposed | UTC names; monotonic elapsed time where available | src/output/logs.ts, src/output/run.ts | Stabilize timestamps in test fixtures only |
 | <a id="arc-68"></a>`ARC-68` | Cryptography & data protection (CLI) | Proposed | OS permissions and redaction for local data | src/output/logs.ts, src/output/capture.ts | No at-rest encryption feature; residual sensitive data remains possible |
@@ -179,9 +179,9 @@ Design rows describe the proposed architecture for the approved feature scope. M
 
 ### Technical Debt & Open Architectural Questions
 
-- GAP-01. CI and packaged smoke evidence is pending for Linux/macOS under Node 22/24.
-- GAP-02. Test actual Claude Code guidance with a disposable home before making a host compatibility claim.
-- GAP-03. A reliable way to distinguish a reused PID from a live writer is deferred. Doctor can report an ambiguous aged file and leaves it intact until ownership can be resolved.
+- GAP-01. CI exercises the packaged CLI on Linux/macOS under Node 22/24. The exact publication artifact still needs verification.
+- GAP-02. Disposable-home fixture and package tests cover host files and CLI behavior. Check guidance loading in a live Claude Code session before making a host compatibility claim.
+- GAP-03. A PID alone cannot distinguish a reused identity from an active writer. Doctor reports an ambiguous aged file and leaves it intact until ownership can be resolved.
 
 
 ## Not Applicable Concerns
