@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "99ad9dfb319fd661a73296a8891e7448d1539b97",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "@fabersep/output",
+      "include-component-in-tag": false,
+      "bump-minor-pre-major": true,
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}
