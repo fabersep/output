@@ -62,3 +62,31 @@ The [CI package smoke](https://github.com/fabersep/output/actions/workflows/ci.y
 runs library and CLI tests on Linux and macOS with Node 22 and 24. It also
 installs the actual pack and checks explicit runs, failures, signals, optional
 setup, diagnostics, and Atlas coexistence with disposable inputs.
+
+## README animation fixture
+
+The animation illustrates a separate passing check. It shows 1,596 lines and
+64.0 KB, which come from 65,536 bytes of synthetic output. Timing varies by
+machine. The illustration abbreviates the exact saved path.
+
+To reproduce it in a disposable project, save this as `demo.mjs` and define
+`"test": "node demo.mjs"` in `package.json` under `scripts`.
+
+```js
+const labels = [
+  'adds an item to the cart',
+  'rejects an empty address',
+  'applies the discount once',
+  'sends the order email',
+  'keeps the stock in sync',
+];
+
+for (let index = 0; index < 1596; index++) {
+  const line = '✔ ' + (labels[index] ?? 'synthetic check passed');
+  const bytes = index < 100 ? 42 : 41;
+  process.stdout.write(line.padEnd(line.length + bytes - Buffer.byteLength(line) - 1) + '\n');
+}
+```
+
+Run `npm_config_loglevel=silent faber-output run -- npm test` from that project.
+The PASS line reports the exit status, line count, size, duration, and log path.

@@ -16,3 +16,7 @@ ownership and retention, diagnostics, and package integration.
 
 Atlas compatibility identifiers for guidance and hook detection come from
 its setup implementation at aa05bd25ad6e470c149e65a57b883d6102c91918.
+
+The README animation adapts docs/assets/output-hygiene.svg from Atlas at
+https://github.com/fabersep/atlas/blob/6499cf15a55ceeb62c83060f4c6904f848b07da4/docs/assets/output-hygiene.svg
+The adaptation updates the CLI command, local capture path, and example output.
