@@ -7,7 +7,7 @@ last_updated: 2027-01-01
 
 # FaberSEP Output — Architecture Guide
 
-Design rows describe the proposed architecture for the approved feature scope. Module paths indicate intended placement pending implementation. See the [feature contract](features/01-command-output/prd.md).
+Design rows describe the proposed architecture for the approved feature scope. Module paths reflect the implemented runner and describe the intended placement of setup and diagnostics. See the [feature contract](features/01-command-output/prd.md).
 
 ## 1. System Context & Purpose
 
@@ -44,7 +44,7 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | ID | Concern | Status | Approach | Where | Rule for New Code |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | <a id="arc-06"></a>`ARC-06` | Runtime components (CLI) | Proposed | CLI, direct child, setup planner, doctor | Runtime Components | Keep work in invocation scope |
-| <a id="arc-07"></a>`ARC-07` | Process model & startup (CLI) | Proposed | One wrapper per run with explicit child lifecycle | src/run.ts | No shell evaluation; inherit cwd and environment; close stdin |
+| <a id="arc-07"></a>`ARC-07` | Process model & startup (CLI) | Proposed | One wrapper per run with explicit child lifecycle | src/output/run.ts | No shell evaluation; inherit cwd and environment; close stdin |
 | <a id="arc-09"></a>`ARC-09` | Environments (CLI) | Proposed | Development, CI, clean package smoke and exact release commit | test/, .github/workflows/ | Use disposable project directories and homes |
 | <a id="arc-11"></a>`ARC-11` | CI/CD & release (CLI) | Proposed | CI first; first publication and later automation gated separately | package.json, .github/workflows/ | Release workflow remains absent from bootstrap |
 
@@ -64,8 +64,8 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | <a id="arc-13"></a>`ARC-13` | Code placement & change recipes (CLI) | Proposed | Port focused source and tests by contract | src/, test/ | Register changed behavior in PRD and BDD |
 | <a id="arc-14"></a>`ARC-14` | Naming conventions (CLI) | Proposed | Product-specific CLI, paths and managed markers | package.json, src/ | Use CLI names in the PRD consistently |
 | <a id="arc-15"></a>`ARC-15` | Coding rules & enforcement (CLI) | Proposed | Apply project standards and compile strict TypeScript | AGENTS.md, tsconfig.json | Follow the spec gate before non-trivial code |
-| <a id="arc-16"></a>`ARC-16` | Dependency injection & composition (CLI) | Proposed | Pass process, filesystem paths and home context explicitly where needed | src/run.ts, src/setup/ | Do not let test or doctor calls fall back to the real home |
-| <a id="arc-17"></a>`ARC-17` | Shared helpers & utilities (CLI) | Proposed | Reuse bounded capture helpers and existing derivation patterns after provenance review | src/capture/ | Avoid generic framework or wholesale extraction |
+| <a id="arc-16"></a>`ARC-16` | Dependency injection & composition (CLI) | Proposed | Pass process, filesystem paths and home context explicitly where needed | src/output/run.ts, src/setup/ | Do not let test or doctor calls fall back to the real home |
+| <a id="arc-17"></a>`ARC-17` | Shared helpers & utilities (CLI) | Proposed | Reuse bounded capture helpers and existing derivation patterns after provenance review | src/output/capture.ts | Avoid generic framework or wholesale extraction |
 | <a id="arc-18"></a>`ARC-18` | Generated code (CLI) | Proposed | Compile TypeScript to dist for npm packaging | dist/ | Rebuild in CI; no generated runtime artifacts in source control |
 | <a id="arc-67"></a>`ARC-67` | Dependency & supply-chain policy (CLI) | Proposed | Prefer Node built-ins and check the release file allowlist | package-lock.json | Review third-party notices and reject unused Atlas dependencies |
 
@@ -74,43 +74,43 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | Module / Directory | Responsibility | Allowed Dependencies | Notes |
 | :--- | :--- | :--- | :--- |
 | src/bin.ts | CLI dispatch | Command modules | Thin entry point |
-| src/run.ts, src/capture/ | Child lifecycle, redaction, capture and card | Config, storage, Node APIs | Bounded streaming |
-| src/storage/ | Root, paths, finalization, retention | Node filesystem and path APIs | No host settings |
+| src/output/run.ts, src/output/capture.ts | Child lifecycle, redaction, capture and card | Config, storage, Node APIs | Bounded streaming |
+| src/output/logs.ts | Root, paths, finalization, retention | Node filesystem and path APIs | No host settings |
 | src/setup/, src/doctor.ts | Plan or apply guidance; diagnose | Config, read-only storage checks, Node APIs | Separate ownership |
 
 ## 6. Request & Execution Pipeline
 
 | ID | Concern | Status | Approach | Where | Rule for New Code |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| <a id="arc-19"></a>`ARC-19` | Request lifecycle (CLI) | Proposed | Parse before spawn, drain streams, finalize, print, return status | src/run.ts | Observe the child completion even when storage fails |
-| <a id="arc-20"></a>`ARC-20` | Input validation (CLI) | Proposed | Validate merged settings before mutation | src/config.ts | Fail fast on invalid options and named limits |
-| <a id="arc-21"></a>`ARC-21` | Error handling (CLI) | Proposed | Keep invalid-input errors distinct from post-spawn storage warnings | src/run.ts | Preserve child status after spawn |
+| <a id="arc-19"></a>`ARC-19` | Request lifecycle (CLI) | Proposed | Parse before spawn, drain streams, finalize, print, return status | src/output/run.ts | Observe the child completion even when storage fails |
+| <a id="arc-20"></a>`ARC-20` | Input validation (CLI) | Proposed | Validate merged settings before mutation | src/output/config.ts | Fail fast on invalid options and named limits |
+| <a id="arc-21"></a>`ARC-21` | Error handling (CLI) | Proposed | Keep invalid-input errors distinct from post-spawn storage warnings | src/output/run.ts | Preserve child status after spawn |
 | <a id="arc-22"></a>`ARC-22` | API style & serialization (CLI) | Proposed | Human-readable CLI, stable exit and log discovery contracts | docs/guide.md | No public library or MCP contract in v1 |
 
 ### Core Data & Execution Flows
 
-- Validate CLI and merged config, resolve storage eligibility, spawn, and drain. Early sanitized bytes stay in a bounded buffer until output qualifies for offload. Use bounded redaction state, stdout type sample, and head, tail and error buffers. Stream permitted bytes to private partial files, finalize, prune owned captures, and render one result. Signal handling uses the same finalization path.
+- Validate CLI and merged config, resolve storage eligibility, spawn, and drain. Early sanitized bytes stay in a bounded buffer until output qualifies for offload. Use bounded redaction state, a stdout type sample, and head, tail and error buffers. An active marker protects the finalized files until the report reaches stdout. Stream permitted bytes to private partial files, finalize, prune owned captures, and render one result. Signal handling uses the same finalization path.
 - Setup plans an owned host edit against the current file, reports it on preview, and rechecks its input before atomic apply. Undo recognizes only intact ownership markers. Doctor uses the read path only.
 
 ## 7. Data & State
 
 | ID | Concern | Status | Approach | Where | Rule for New Code |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| <a id="arc-24"></a>`ARC-24` | Persistence (CLI) | Proposed | Root-local storage separate from host guidance | src/storage/ | Keep all retained command data in the project namespace |
-| <a id="arc-25"></a>`ARC-25` | Data access pattern (CLI) | Proposed | Direct reads by reported path; retention walks owned names only | src/storage/ | Never follow symlinks or prune unrelated files |
+| <a id="arc-24"></a>`ARC-24` | Persistence (CLI) | Proposed | Root-local storage separate from host guidance | src/output/logs.ts | Keep all retained command data in the project namespace |
+| <a id="arc-25"></a>`ARC-25` | Data access pattern (CLI) | Proposed | Direct reads by reported path; retention walks owned names only | src/output/logs.ts | Never follow symlinks or prune unrelated files |
 | <a id="arc-26"></a>`ARC-26` | Schema & migrations (CLI) | Proposed | Own config keys with manual copy guidance from Atlas | docs/guide.md | Do not read Atlas settings as defaults |
-| <a id="arc-27"></a>`ARC-27` | Transactions & consistency (CLI) | Proposed | Exclusive partial creation and same-directory atomic rename | src/storage/ | Publish paths only after successful finalization |
-| <a id="arc-28"></a>`ARC-28` | Concurrency & locking (CLI) | Proposed | Concurrent runs have unique paths and preserve active files | src/storage/ | Use writer identity when checking partials and tolerate already-removed files |
-| <a id="arc-30"></a>`ARC-30` | File & blob storage (CLI) | Proposed | Private directories and restricted files; binary companion stays paired | src/storage/ | Validate ignore structure and reject unsafe destinations |
+| <a id="arc-27"></a>`ARC-27` | Transactions & consistency (CLI) | Proposed | Exclusive partial creation and same-directory atomic rename | src/output/logs.ts | Publish paths only after successful finalization |
+| <a id="arc-28"></a>`ARC-28` | Concurrency & locking (CLI) | Proposed | Concurrent runs have unique paths and preserve active files | src/output/logs.ts | Use writer identity when checking partials and tolerate already-removed files |
+| <a id="arc-30"></a>`ARC-30` | File & blob storage (CLI) | Proposed | Private directories and restricted files; binary companion stays paired | src/output/logs.ts | Validate ignore structure and reject unsafe destinations |
 | <a id="arc-31"></a>`ARC-31` | Client-side state & offline (CLI) | Proposed | CLI works offline with local config and files | src/ | No background component |
 | <a id="arc-32"></a>`ARC-32` | Search (CLI) | Proposed | Targeted search with ordinary host tools | docs/guide.md | Show exact saved paths and usable line numbers |
-| <a id="arc-33"></a>`ARC-33` | Data lifecycle & privacy (CLI) | Proposed | Redact before sink; bounded retention after runs | src/capture/, src/storage/ | Record clear cap and redaction limits |
+| <a id="arc-33"></a>`ARC-33` | Data lifecycle & privacy (CLI) | Proposed | Redact before sink; bounded retention after runs | src/output/capture.ts, src/output/logs.ts | Record clear cap and redaction limits |
 
 ## 8. Integrations & Async Work
 
 | ID | Concern | Status | Approach | Where | Rule for New Code |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| <a id="arc-37"></a>`ARC-37` | Events (CLI) | Proposed | Node process and stream events are internal | src/run.ts | Handle error, close and interruption without double finalization |
+| <a id="arc-37"></a>`ARC-37` | Events (CLI) | Proposed | Node process and stream events are internal | src/output/run.ts | Handle error, close and interruption without double finalization |
 | <a id="arc-40"></a>`ARC-40` | Idempotency (CLI) | Proposed | Repeatable setup; owned edits only | src/setup/ | Apply and undo preserve unrelated content and conflict on ambiguity |
 
 ## 9. Public Interfaces, Contracts & Versioning
@@ -136,15 +136,15 @@ Design rows describe the proposed architecture for the approved feature scope. M
 
 | ID | Concern | Status | Approach | Where | Rule for New Code |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| <a id="arc-46"></a>`ARC-46` | Configuration (CLI) | Proposed | CLI, project, Output-only global, defaults | src/config.ts | Support an injected test home |
-| <a id="arc-47"></a>`ARC-47` | Secrets management (CLI) | Proposed | Recognized text patterns redacted before output and storage | src/capture/ | Report binary and opt-out limitations |
+| <a id="arc-46"></a>`ARC-46` | Configuration (CLI) | Proposed | CLI, project, Output-only global, defaults | src/output/config.ts | Support an injected test home |
+| <a id="arc-47"></a>`ARC-47` | Secrets management (CLI) | Proposed | Recognized text patterns redacted before output and storage | src/output/capture.ts | Report binary and opt-out limitations |
 | <a id="arc-48"></a>`ARC-48` | Feature flags (CLI) | Proposed | Explicit engine, preview and undo flags only for setup | src/setup/ | No automatic install or rewrite |
-| <a id="arc-49"></a>`ARC-49` | Logging (CLI) | Proposed | Local command captures; concise diagnostics | src/storage/, src/run.ts | No metrics events or raw command labels |
-| <a id="arc-52"></a>`ARC-52` | Error reporting (CLI) | Proposed | Actionable stderr, preview or doctor messages | src/run.ts, src/doctor.ts | Keep secrets out and expose persistence failure |
+| <a id="arc-49"></a>`ARC-49` | Logging (CLI) | Proposed | Local command captures; concise diagnostics | src/output/logs.ts, src/output/run.ts | No metrics events or raw command labels |
+| <a id="arc-52"></a>`ARC-52` | Error reporting (CLI) | Proposed | Actionable stderr, preview or doctor messages | src/output/run.ts, src/doctor.ts | Keep secrets out and expose persistence failure |
 | <a id="arc-53"></a>`ARC-53` | Health checks (CLI) | Proposed | Read-only structural diagnostics | src/doctor.ts | Never repair files on a diagnostic run |
-| <a id="arc-55"></a>`ARC-55` | Authorization (CLI) | Proposed | Child runs as invoking user and retains client permissions | src/run.ts, src/setup/ | No permission approvals or escalation |
-| <a id="arc-59"></a>`ARC-59` | Date, time & time zones (CLI) | Proposed | UTC names; monotonic elapsed time where available | src/storage/, src/run.ts | Stabilize timestamps in test fixtures only |
-| <a id="arc-68"></a>`ARC-68` | Cryptography & data protection (CLI) | Proposed | OS permissions and redaction for local data | src/storage/, src/capture/ | No at-rest encryption feature; residual sensitive data remains possible |
+| <a id="arc-55"></a>`ARC-55` | Authorization (CLI) | Proposed | Child runs as invoking user and retains client permissions | src/output/run.ts, src/setup/ | No permission approvals or escalation |
+| <a id="arc-59"></a>`ARC-59` | Date, time & time zones (CLI) | Proposed | UTC names; monotonic elapsed time where available | src/output/logs.ts, src/output/run.ts | Stabilize timestamps in test fixtures only |
+| <a id="arc-68"></a>`ARC-68` | Cryptography & data protection (CLI) | Proposed | OS permissions and redaction for local data | src/output/logs.ts, src/output/capture.ts | No at-rest encryption feature; residual sensitive data remains possible |
 
 ## 11. Quality, Testing & Build
 
@@ -152,8 +152,8 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | <a id="arc-62"></a>`ARC-62` | Testing strategy (CLI) | Proposed | Port source fixtures and assert standalone BDD | test/ | Separate detailed stream unit cases from CLI and package fixtures |
 | <a id="arc-63"></a>`ARC-63` | Quality gates (CLI) | Proposed | CI package checks and evidence for supported platforms | test/, .github/workflows/ | No release claim before exact artifact and install checks |
-| <a id="arc-64"></a>`ARC-64` | Performance & scalability (CLI) | Proposed | Bounded streaming, retention and previews | src/capture/, src/storage/ | Assert working-set growth and large-line handling |
-| <a id="arc-65"></a>`ARC-65` | Availability & recovery (CLI) | Proposed | Preserve child status and surface write or finalization failures | src/run.ts | No success path for a nonexistent saved file |
+| <a id="arc-64"></a>`ARC-64` | Performance & scalability (CLI) | Proposed | Bounded streaming, retention and previews | src/output/capture.ts, src/output/logs.ts | Assert working-set growth and large-line handling |
+| <a id="arc-65"></a>`ARC-65` | Availability & recovery (CLI) | Proposed | Preserve child status and surface write or finalization failures | src/output/run.ts | No success path for a nonexistent saved file |
 | <a id="arc-66"></a>`ARC-66` | Build, run & test commands (CLI) | Proposed | npm ci, npm run build, npm test, npm pack --dry-run | package.json | Smoke-test the packed tarball in a clean home |
 
 ### Build, Run & Test

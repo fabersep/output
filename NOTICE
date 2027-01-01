@@ -5,3 +5,11 @@ Apache License, Version 2.0.
 
 Source design:
 https://github.com/fabersep/atlas/tree/aa05bd25ad6e470c149e65a57b883d6102c91918/docs/features/05-output-hygiene
+
+The command runner and tests adapt src/hygiene/ and test/feature05.test.ts
+from Atlas revision aa05bd25ad6e470c149e65a57b883d6102c91918. The failure
+preview and its tests use the separately reviewed delta at
+e8dc5cd1ac16e05c0fb9b04b220958988a526e49.
+
+The adapted files change the command and storage namespace, limits, log
+ownership and retention, diagnostics, and package integration.

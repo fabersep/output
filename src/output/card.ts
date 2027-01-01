@@ -1,0 +1,212 @@
+// Adapted from FaberSEP Atlas. See NOTICE for source revisions and changes.
+
+import type { ContentKind, Heading, NumberedLine, OutputTracker, StdoutAnalyzer } from './analyze.js';
+
+/** The one-line PASS summary and the content-aware Preview Card (FR-02). Deterministic, no LLM. */
+
+const MAGIC: { bytes: number[]; offset?: number; mime: string; ext: string }[] = [
+  { bytes: [0x89, 0x50, 0x4e, 0x47], mime: 'image/png', ext: 'png' },
+  { bytes: [0xff, 0xd8, 0xff], mime: 'image/jpeg', ext: 'jpg' },
+  { bytes: [0x47, 0x49, 0x46, 0x38], mime: 'image/gif', ext: 'gif' },
+  { bytes: [0x57, 0x45, 0x42, 0x50], offset: 8, mime: 'image/webp', ext: 'webp' },
+  { bytes: [0x25, 0x50, 0x44, 0x46], mime: 'application/pdf', ext: 'pdf' },
+  { bytes: [0x50, 0x4b, 0x03, 0x04], mime: 'application/zip', ext: 'zip' },
+  { bytes: [0x1f, 0x8b], mime: 'application/gzip', ext: 'gz' },
+  { bytes: [0x00, 0x61, 0x73, 0x6d], mime: 'application/wasm', ext: 'wasm' },
+  { bytes: [0x7f, 0x45, 0x4c, 0x46], mime: 'application/x-elf', ext: 'bin' },
+];
+
+export interface BinaryType {
+  mime: string;
+  ext: string;
+}
+
+/** Binary only on recognizable magic bytes or a NUL byte in the first 8 KB of stdout; invalid UTF-8 stays text. */
+export function detectBinary(head: Buffer): BinaryType | null {
+  const hit = MAGIC.find((m) => m.bytes.every((b, i) => head[(m.offset ?? 0) + i] === b));
+  if (hit) return { mime: hit.mime, ext: hit.ext };
+  return head.subarray(0, 8192).includes(0) ? { mime: 'binary', ext: 'bin' } : null;
+}
+
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export const formatDuration = (ms: number): string => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)}s`);
+
+const TRUNC_SUFFIX = ' …[truncated]';
+
+/** Decodes a latin1 line back to UTF-8 (invalid bytes become U+FFFD) and clamps it strictly to `maxChars`. */
+export function displayLine(latin1: string, maxChars: number, cut = false): string {
+  return clipText(Buffer.from(latin1, 'latin1').toString('utf8').replace(/\r$/, ''), maxChars, cut);
+}
+
+function clipText(text: string, maxChars: number, cut = false): string {
+  const chars = [...text];
+  if (chars.length <= maxChars && !cut) return text;
+  if (maxChars <= TRUNC_SUFFIX.length) return chars.slice(0, Math.max(0, maxChars)).join('');
+  return `${chars.slice(0, maxChars - TRUNC_SUFFIX.length).join('')}${TRUNC_SUFFIX}`;
+}
+
+export interface RunFacts {
+  status: 'OUTPUT OFFLOADED' | 'FAIL (OFFLOADED)' | 'INTERRUPTED';
+  exitCode: number;
+  kind: ContentKind;
+  mime?: string;
+  lines: number;
+  bytes: number;
+  durationMs: number;
+  redactions: number;
+  truncated: boolean;
+  label: string;
+  savedPath: string | null;
+  stderrSavedPath?: string | null;
+  warnings: string[];
+  savedLines?: number;
+}
+
+export interface CardOptions {
+  tail: number;
+  lineChars: number;
+}
+
+export function renderPassLine(f: RunFacts): string {
+  return [
+    'PASS', `exit=${f.exitCode}`, `${f.lines} lines`, formatBytes(f.bytes), formatDuration(f.durationMs),
+    ...(f.redactions > 0 ? [`redacted=${f.redactions}`] : []), f.label, `log: ${f.savedPath ? renderPath(f.savedPath) : ''}`,
+  ].join(' | ');
+}
+
+function header(f: RunFacts): string {
+  return [
+    f.status, `exit=${f.exitCode}`, `kind=${f.kind}${f.mime && f.mime !== 'binary' ? ` (${f.mime})` : ''}`,
+    ...(f.kind === 'binary' ? [] : [`${f.lines} lines`]), formatBytes(f.bytes), formatDuration(f.durationMs),
+    ...(f.redactions > 0 ? [`redacted=${f.redactions}`] : []), ...(f.truncated ? ['TRUNCATED_AT_CAPTURE_CAP'] : []),
+    f.label, f.savedPath ? `saved: ${renderPath(f.savedPath)}` : 'output not saved',
+  ].join(' | ');
+}
+
+function renderPath(path: string): string {
+  return /[\x00-\x1f\x7f]/.test(path) ? JSON.stringify(path) : path;
+}
+
+function numberLabel(n: number, savedLines: number | undefined): string {
+  return `L${n}${savedLines !== undefined && n > savedLines ? ' [not saved]' : ''}: `;
+}
+
+function previewLines(lines: NumberedLine[], facts: RunFacts, options: CardOptions): string[] {
+  return lines.map((line) => {
+    const prefix = facts.savedLines === undefined ? '' : numberLabel(line.n, facts.savedLines);
+    return prefix + displayLine(line.text, Math.max(0, options.lineChars - prefix.length), line.cut);
+  });
+}
+
+function textBody(f: RunFacts, t: OutputTracker, o: CardOptions): string[] {
+  const failing = f.exitCode !== 0 || f.status === 'INTERRUPTED';
+  const tail = t.tailLines(failing ? Math.max(10, o.tail) : o.tail);
+  const out = [`--- first ${t.head.length} lines ---`, ...previewLines(t.head, f, o)];
+  const errors = failing ? t.errors.shown() : [];
+  if (errors.length) {
+    out.push(`--- matching error lines (${errors.length}) ---`);
+    const inHead = new Set(t.head.map((l) => l.n));
+    const texts = new Map<number, string>();
+    for (const { heading } of errors) if (heading && !inHead.has(heading.n)) texts.set(heading.n, displayLine(heading.text, o.lineChars, heading.cut));
+    for (const { line, times } of errors) texts.set(line.n, `${times > 1 ? `(${times}x) ` : ''}${displayLine(line.text, o.lineChars, line.cut)}`);
+    for (const [n, text] of [...texts].sort((x, y) => x[0] - y[0])) out.push(`${numberLabel(n, f.savedLines)}${[...text].slice(0, Math.max(0, o.lineChars - numberLabel(n, f.savedLines).length)).join('')}`);
+  }
+  const omitted = t.lines - t.head.length - tail.length;
+  if (omitted > 0) out.push(`--- ${omitted} lines omitted ---`);
+  if (tail.length) out.push(`--- last ${tail.length} lines ---`, ...previewLines(tail, f, o));
+  return out;
+}
+
+const MAX_SHAPE_LINES = 30;
+const MAX_KEYS = 20;
+
+function primitive(v: unknown): string {
+  return v === null ? 'null' : typeof v;
+}
+
+function shapeInto(v: unknown, indent: string, depth: number, out: string[]): void {
+  if (out.length >= MAX_SHAPE_LINES) return;
+  if (Array.isArray(v)) {
+    out.push(`${indent}array[${v.length}]${v.length ? ' of:' : ''}`);
+    if (v.length) shapeInto(v[0], `${indent}  `, depth + 1, out);
+  } else if (typeof v === 'object' && v !== null) {
+    const keys = Object.keys(v);
+    if (depth >= 3) {
+      out.push(`${indent}object {${keys.length} keys}`);
+      return;
+    }
+    out.push(`${indent}object {${keys.length} keys}:`);
+    for (const k of keys.slice(0, MAX_KEYS)) {
+      const child = (v as Record<string, unknown>)[k];
+      if (typeof child === 'object' && child !== null) {
+        out.push(`${indent}  ${k}:`);
+        shapeInto(child, `${indent}    `, depth + 1, out);
+      } else out.push(`${indent}  ${k}: ${primitive(child)}`);
+    }
+    if (keys.length > MAX_KEYS) out.push(`${indent}  … +${keys.length - MAX_KEYS} more keys`);
+  } else out.push(`${indent}${primitive(v)}`);
+}
+
+export function jsonShape(v: unknown): string[] {
+  const out: string[] = [];
+  shapeInto(v, '', 0, out);
+  return out.slice(0, MAX_SHAPE_LINES);
+}
+
+function jsonSample(value: unknown, options: CardOptions): string[] {
+  let remaining = 24;
+
+  function project(item: unknown, depth: number): unknown {
+    if (typeof item === 'string') return clipText(item, options.lineChars);
+    if (item === null || typeof item !== 'object') return item;
+    if (depth >= 4 || remaining <= 0) return '…';
+    const entries: [string, unknown][] = [];
+    for (const key in item) {
+      if (!Object.hasOwn(item, key)) continue;
+      if (remaining-- <= 0) break;
+      entries.push([key, project((item as Record<string, unknown>)[key], depth + 1)]);
+    }
+    if (Array.isArray(item)) return entries.map(([, value]) => value);
+    return Object.fromEntries(entries);
+  }
+
+  const raw = JSON.stringify(project(value, 0), null, 2);
+  if (raw === undefined) return ['(empty)'];
+  const lines = raw.split('\n');
+  const shown = lines.slice(0, 12).map((line) => clipText(line, options.lineChars));
+  return lines.length > 12 || remaining < 0 ? [...shown, '… (sample shortened)'] : shown;
+}
+
+function structuredBody(f: RunFacts, s: StdoutAnalyzer, json: unknown, o: CardOptions): string[] {
+  if (f.kind === 'json') {
+    const shape = jsonShape(json).map((line) => clipText(line, o.lineChars));
+    if (Array.isArray(json) && json.length === 0) {
+      return ['--- json shape ---', ...shape, '--- sample (empty array) ---', '[]'];
+    }
+    const sample = Array.isArray(json) ? json[0] : json;
+    return ['--- json shape ---', ...shape, `--- sample (${Array.isArray(json) ? 'first item' : 'top level'}) ---`, ...jsonSample(sample, o)];
+  }
+  if (f.kind === 'ndjson') {
+    const shape = jsonShape(s.firstRecord).map((line) => clipText(line, o.lineChars));
+    return [`--- ndjson: ${s.records} records; shape of the first record ---`, ...shape, '--- first record ---', ...jsonSample(s.firstRecord, o)];
+  }
+  const outline = s.headings.map((h: Heading) => displayLine(`${'  '.repeat(h.level - 1)}${'#'.repeat(h.level)} ${h.text}`, o.lineChars));
+  const more = s.headingCount > s.headings.length ? [`… +${s.headingCount - s.headings.length} more headings`] : [];
+  return [`--- markdown outline (${s.headingCount} headings) ---`, ...outline, ...more, '--- opening ---', ...s.opening.map((l) => displayLine(l, o.lineChars))];
+}
+
+export function renderCard(f: RunFacts, t: OutputTracker, s: StdoutAnalyzer, json: unknown, o: CardOptions): string {
+  const stderrHeading = f.stderrSavedPath ? `--- stderr (saved: ${renderPath(f.stderrSavedPath)}) ---` : '--- stderr ---';
+  const binaryStatus = f.savedPath ? (f.truncated ? 'saved up to the capture cap' : 'saved verbatim') : 'not saved';
+  const body = f.kind === 'binary'
+    ? [`Binary stdout (${f.mime ?? 'binary'}, ${formatBytes(f.bytes)}) ${binaryStatus}; raw bytes are never printed.`,
+      ...(t.lines ? [stderrHeading, ...textBody(f, t, o)] : [])]
+    : f.kind === 'text' ? textBody(f, t, o) : structuredBody(f, s, json, o);
+  const hint = f.savedPath || f.stderrSavedPath ? ['Next: search or read the saved file when you need more detail.'] : [];
+  return [header(f), ...f.warnings.map((w) => `WARNING: ${w}`), ...body, ...hint].join('\n');
+}

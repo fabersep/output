@@ -8,7 +8,7 @@ last_updated: 2027-01-01
 
 # Command Output — Product Requirements Document (PRD)
 
-Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The owner approved the standalone scope below. Runtime verification is pending.
+Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The owner approved the standalone scope below. Runtime evidence for the standalone runner is tracked in the acceptance matrix. Setup and diagnostics remain pending.
 
 The package entry point provides `--help` and `--version` independently of command execution or engine setup. See the [architecture](../../architecture.md#9-public-interfaces-contracts--versioning) for the CLI contract.
 
@@ -67,10 +67,10 @@ Planning assumptions are one local project per invocation, occasional multi-mega
 - Explicit `--no-redact` or config can disable filtering. Binary stdout is outside text redaction. Document these limits and keep argument values out of log names and display labels.
 
 ### FR-04: Configuration, limits and retention
-- Precedence is CLI over root `.faber-output.json` over `$FABER_USER_HOME/.faber/output/config.json` (default home fallback) over defaults. Reject invalid limits, mode or cap relations before running the child or writing files. Check rules match executable/subcommand tokens, allow one recognized runner prefix and applicable colon variants, and ignore later arbitrary arguments. Retain Atlas's built-in check list with explicit additions and removals in Output config.
+- Precedence is CLI over root `.faber-output.json` over `$FABER_USER_HOME/.faber/output/config.json` (default home fallback) over defaults. Reject invalid limits, mode or cap relations before running the child or writing files. Config layers are regular JSON files up to 64 KiB, and sizes must resolve to at least one byte. Check rules match executable/subcommand tokens, allow one recognized runner prefix and applicable colon variants, and ignore later arbitrary arguments. Retain Atlas's built-in check list with explicit additions and removals in Output config.
 - Use the detected Git worktree root, or caller directory outside Git. Reject home and filesystem root for storage even if a Git root resolves there. Save in `.faber-output/logs/` only after checking the self-ignoring `.gitignore`, excluding symlinked or unsafe paths and using restrictive permissions. No storage root or write access yields an in-memory preview with warning and the child result.
 - Count incoming bytes toward `max_capture_mb`, default min(10 MiB, total limit). Reject an explicit cap above the total. Drain after the cap, keep bounded tail and failure buffers, preserve status and label truncation. Keep bounded memory for multi-megabyte single lines.
-- Assign collision-resistant names and publish complete logs atomically. Prune only recognized, oldest finished files, excluding results still being finalized and reported by active invocations. Keep the binary and stderr companion together for retention. Ignore unrelated files. Remove owned partials whose process is provably dead. An old partial with a live identity or ambiguous ownership must survive. Report aged ambiguous partials in doctor. Count and size limits apply after concurrent runs settle, subject to protected current results.
+- Assign collision-resistant names and publish complete logs atomically. Prune only recognized, oldest finished files, excluding results still being finalized and reported by active invocations. Keep the binary and stderr companion together for retention. Ignore unrelated files. Remove owned partials whose process is provably dead. An old partial with a live identity or ambiguous ownership must survive. Leave aged ambiguous partials for the planned doctor diagnostic. Count and size limits apply after concurrent runs settle, subject to protected current results.
 
 ### FR-05: Opt-in setup, undo and doctor
 - A package install and explicit run make no host configuration changes. `faber-output init --engine claude-code --preview` shows precise planned changes without writes. Explicit apply adds only an owned guidance block after checking for Atlas Output guidance or an active Atlas output wrapper. Remove conflicts explicitly with the existing product's own tooling or choose manual use. A conflict leaves shared files unchanged.

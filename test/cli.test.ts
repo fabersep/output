@@ -32,7 +32,8 @@ test('help works in an empty directory', (t) => {
   for (const args of [[], ['--help'], ['-h']]) {
     const result = invoke(cwd, args);
     assert.equal(result.status, 0);
-    assert.equal(result.stdout, 'Usage: faber-output [--help | --version]\n');
+    assert.match(result.stdout, /^Usage: faber-output \[--help \| --version\]\n/);
+    assert.match(result.stdout, /faber-output run/);
     assert.equal(result.stderr, '');
   }
 
