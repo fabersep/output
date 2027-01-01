@@ -360,6 +360,111 @@ test('command_output/AC-14: --no-redact keeps secrets verbatim', () => {
   assert.ok(fs.readFileSync(savedPath(r.stdout)!, 'utf8').includes('API_KEY=literal123'));
 });
 
+test('command_output/AC-14, AC-30: masking authority applies to both streams and capture sizes', () => {
+  const expectedSettings = [
+    { user: undefined, project: undefined, source: 'default', enabled: true },
+    { user: undefined, project: true, source: 'project', enabled: true },
+    { user: undefined, project: false, source: 'default', enabled: true },
+    { user: true, project: undefined, source: 'user', enabled: true },
+    { user: true, project: true, source: 'project', enabled: true },
+    { user: true, project: false, source: 'user', enabled: true },
+    { user: false, project: undefined, source: 'user', enabled: false },
+    { user: false, project: true, source: 'project', enabled: true },
+    { user: false, project: false, source: 'user', enabled: false },
+  ] as const;
+  for (const setting of expectedSettings) {
+    const p = project();
+    const userConfig = JSON.stringify({ redact_secrets: setting.user });
+    const projectConfig = JSON.stringify({ redact_secrets: setting.project });
+    writeFiles(p.home, { '.faber/output/config.json': userConfig });
+    writeFiles(p.root, { '.faber-output.json': projectConfig });
+    const script = `console.log('PASSWORD=synthetic_stdout'); console.error('API_TOKEN=synthetic_stderr');
+      process.exitCode = 23;`;
+    for (const optOut of [false, true]) {
+      const flags = optOut ? { redact_secrets: false } : {};
+      const enabled = !optOut && setting.enabled;
+      const source = optOut ? 'cli' : setting.source;
+      const config = loadOutputConfig(p.root, flags, p.home);
+      assert.equal(config.redact_secrets, enabled);
+      assert.equal(config.redactionSource, source);
+      assert.equal(config.ignoredProjectRedactionDisable, setting.project === false);
+
+      const args = optOut ? ['--no-redact'] : [];
+      const warnings = [];
+      if (setting.project === false) warnings.push(/Ignored project redact_secrets: false/);
+      if (!enabled) warnings.push(optOut ? /Text masking is off \(--no-redact\)/ : /Text masking is off \(user config\)/);
+
+      const priorLogs = logsOf(p.root);
+      const short = gen(p, script, args);
+      assert.equal(short.status, 23);
+      assert.deepEqual(logsOf(p.root), priorLogs);
+      const long = gen(p, script, [...args, '--max-bytes=1']);
+      assert.equal(long.status, 23);
+      assert.equal(logsOf(p.root).length, priorLogs.length + 1);
+      assert.match(long.stdout, /exit=23 \| kind=text \| 2 lines/);
+      const retained = fs.readFileSync(savedPath(long.stdout)!, 'utf8');
+      for (const result of [short, long]) {
+        const messages = result.stderr.trim() ? result.stderr.trim().split('\n') : [];
+        assert.equal(messages.length, warnings.length);
+        warnings.forEach((warning, index) => assert.match(messages[index], warning));
+        assert.doesNotMatch(result.stderr, /synthetic_stdout|synthetic_stderr/);
+      }
+      for (const content of [short.stdout, long.stdout, retained]) {
+        assert.ok(content.includes(enabled ? 'PASSWORD=[REDACTED]' : 'PASSWORD=synthetic_stdout'));
+        assert.ok(content.includes(enabled ? 'API_TOKEN=[REDACTED]' : 'API_TOKEN=synthetic_stderr'));
+        if (enabled) assert.doesNotMatch(content, /synthetic_stdout|synthetic_stderr/);
+        assert.doesNotMatch(content, /Text masking is off|Ignored project/);
+      }
+    }
+    assert.equal(fs.readFileSync(path.join(p.home, '.faber/output/config.json'), 'utf8'), userConfig);
+    assert.equal(fs.readFileSync(path.join(p.root, '.faber-output.json'), 'utf8'), projectConfig);
+  }
+});
+
+test('command_output/AC-14: both opt-out sources warn on an empty run', () => {
+  const p = project();
+  writeFiles(p.home, { '.faber/output/config.json': '{"redact_secrets": false}' });
+  const userOptOut = gen(p, 'process.exitCode = 25');
+  assert.equal(userOptOut.status, 25);
+  assert.equal(userOptOut.stdout, '');
+  assert.match(userOptOut.stderr, /Text masking is off \(user config\)/);
+  const cliOptOut = gen(p, 'process.exitCode = 25', ['--no-redact']);
+  assert.equal(cliOptOut.status, 25);
+  assert.equal(cliOptOut.stdout, '');
+  assert.match(cliOptOut.stderr, /Text masking is off \(--no-redact\)/);
+  assert.deepEqual(logsOf(p.root), []);
+});
+
+test('command_output/AC-16, AC-30: invalid masking settings fail before spawn even with a per-run override', () => {
+  for (const layer of ['project', 'user']) {
+    const p = project();
+    const configPath = layer === 'project' ? '.faber-output.json' : '.faber/output/config.json';
+    writeFiles(layer === 'project' ? p.root : p.home, { [configPath]: '{"redact_secrets": "false"}' });
+    const r = gen(p, "import fs from 'node:fs'; fs.writeFileSync('spawn-marker', 'unexpected');", ['--no-redact']);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /redact_secrets must be true or false/);
+    assert.doesNotMatch(r.stderr, /Text masking is off/);
+    assert.equal(fs.existsSync(path.join(p.root, 'spawn-marker')), false);
+    assert.equal(fs.existsSync(path.join(p.root, '.faber-output')), false);
+  }
+});
+
+test('command_output/AC-32: ambiguous counters and numeric credentials are masked without changing ordinary counts', () => {
+  const p = project();
+  const script = `console.log('tokens: 12345'); console.error('TokenCount: 880');
+    console.log('PASSWORD=1234567'); console.error('API_TOKEN=7890123');
+    console.log('PASSWORD=synthetic_credential'); console.error('items: 42');`;
+  const short = gen(p, script);
+  const long = gen(p, script, ['--max-bytes=1']);
+  assert.equal(short.status, 0);
+  assert.equal(long.status, 0);
+  assert.match(long.stdout, /redacted=5/);
+  for (const content of [short.stdout, long.stdout, fs.readFileSync(savedPath(long.stdout)!, 'utf8')]) {
+    assert.doesNotMatch(content, /12345|880|7890123|synthetic_credential/);
+    assert.match(content, /items: 42/);
+  }
+});
+
 test('command_output/AC-15: token-based check-command matching', () => {
   const p = project({ '.faber-output.json': JSON.stringify({ check_commands: ['my-verify', 'test'] }) });
   fakeTool(path.join(p.root, 'scripts'), 'my-verify', 200);
@@ -490,15 +595,23 @@ test('command_output/AC-04: SIGTERM is forwarded, the partial log finalized, an 
   assert.ok(!logsOf(p.root).some((f) => f.endsWith('.part')));
 });
 
-test('command_output/AC-13: SIGKILL mid-stream leaves no unredacted secret on disk', async () => {
-  const p = project();
-  const run = startRun(p, `process.stdout.write('API_KEY=top'); setTimeout(() => { console.log('secret999'); ${STREAMING} }, 100);`);
+test('command_output/AC-13, AC-30, AC-32: protected partials mask chunked secrets and ambiguous counters', async () => {
+  const p = project({ '.faber-output.json': '{"redact_secrets": false}' });
+  writeFiles(p.home, { '.faber/output/config.json': '{"redact_secrets": true}' });
+  const run = startRun(p, `process.stdout.write('API_KEY=top');
+    setTimeout(() => { console.log('secret999'); console.log('tokens: 12345'); console.error('TokenCount: 880');
+      console.error('PASSWORD=7890123'); console.log('items: 42'); ${STREAMING} }, 100);`);
   await waitFor(() => logsOf(p.root).some((f) => fs.statSync(f).size > 5000));
   run.child.kill('SIGKILL');
   await run.done;
   const files = logsOf(p.root);
   assert.ok(files.length > 0);
-  for (const f of files) assert.ok(!fs.readFileSync(f, 'utf8').includes('secret999'));
+  const partial = files.map((f) => fs.readFileSync(f, 'utf8')).join('');
+  assert.ok(!/secret999|tokens: 12345|TokenCount: 880|PASSWORD=7890123/.test(partial), 'partial contains unmasked fixture values');
+  assert.match(partial, /API_KEY=\[REDACTED\]/);
+  assert.match(partial, /tokens: \[REDACTED\]/);
+  assert.match(partial, /TokenCount: \[REDACTED\]/);
+  assert.match(partial, /items: 42/);
 });
 
 test('command_output/AC-20: pruning keeps a live run\'s partial log and removes a dead run\'s', async () => {
@@ -576,13 +689,11 @@ test('command_output/AC-18, AC-19: weak .gitignore blocks disk writes and logs u
   }
 });
 
-test('command_output/AC-08: heavy stderr before PNG stdout keeps binary intact and saves redacted stderr log', () => {
+test('command_output/AC-08, AC-33: heavy stderr before PNG stdout keeps binary intact and saves redacted stderr log', () => {
   const p = project();
-  const r = gen(
-    p,
-    `for (let i = 1; i <= 80; i++) process.stderr.write('err ' + i + ' Bearer mysecret1234567890\\n');
-     setTimeout(() => { process.stdout.write(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])); }, 25);`,
-  );
+  const script = `for (let i = 1; i <= 80; i++) process.stderr.write('err ' + i + ' Bearer mysecret1234567890\\n');
+     setTimeout(() => { process.stdout.write(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])); }, 25);`;
+  const r = gen(p, script);
   assert.match(r.stdout.split('\n')[0], /kind=binary \(image\/png\)/);
   const binPath = savedPath(r.stdout)!;
   assert.ok(binPath.endsWith('.png'));
@@ -591,7 +702,18 @@ test('command_output/AC-08: heavy stderr before PNG stdout keeps binary intact a
   assert.ok(stderrMatch, 'expected companion stderr log path in binary card');
   const stderrLog = fs.readFileSync(stderrMatch[1], 'utf8');
   assert.ok(stderrLog.includes('err 80 Bearer [REDACTED]'));
+  assert.doesNotMatch(r.stdout, /mysecret1234567890/);
   assert.ok(!stderrLog.includes('mysecret1234567890'));
+
+  const unfiltered = gen(p, script, ['--no-redact']);
+  assert.equal(unfiltered.status, 0);
+  assert.match(unfiltered.stderr, /Text masking is off \(--no-redact\)/);
+  assert.doesNotMatch(unfiltered.stderr, /mysecret1234567890/);
+  assert.match(unfiltered.stdout, /mysecret1234567890/);
+  assert.deepEqual(fs.readFileSync(savedPath(unfiltered.stdout)!), fs.readFileSync(binPath));
+  const unfilteredStderr = /--- stderr \(saved: ([^)]+)\) ---/.exec(unfiltered.stdout);
+  assert.ok(unfilteredStderr);
+  assert.match(fs.readFileSync(unfilteredStderr[1], 'utf8'), /mysecret1234567890/);
 });
 
 test('command_output/AC-07, AC-06: empty JSON array offloaded renders card without crashing and --preview-tail 0 hides tail', () => {
@@ -731,7 +853,7 @@ test('command_output/AC-13, AC-14: split private-key blocks are replaced and con
   assert.match(filtered.stdout, /redacted=1/);
   assert.ok(!fs.readFileSync(savedPath(filtered.stdout)!, 'utf8').includes(payload));
   assert.ok(!filtered.stdout.includes(payload));
-  writeFiles(p.root, { '.faber-output.json': '{"redact_secrets": false}' });
+  writeFiles(p.home, { '.faber/output/config.json': '{"redact_secrets": false}' });
   const unfiltered = gen(p, script);
   assert.ok(fs.readFileSync(savedPath(unfiltered.stdout)!, 'utf8').includes(payload));
 });

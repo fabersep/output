@@ -55,6 +55,13 @@ export async function runCli(args: string[]): Promise<number> {
     const home = process.env.FABER_USER_HOME || os.homedir();
     const root = outputProjectRoot(process.cwd(), home);
     const config = loadOutputConfig(root, flags, home);
+    if (config.ignoredProjectRedactionDisable) {
+      console.error('faber-output: WARNING: Ignored project redact_secrets: false. Remove it from .faber-output.json.');
+    }
+    if (!config.redact_secrets) {
+      const source = config.redactionSource === 'cli' ? '--no-redact' : 'user config';
+      console.error(`faber-output: WARNING: Text masking is off (${source}). Output may contain sensitive values.`);
+    }
     return await runCommand([command, ...args.slice(separator + 2)], mode, config, root);
   } catch (error) {
     if (error instanceof OutputConfigError) {

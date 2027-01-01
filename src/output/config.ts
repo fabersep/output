@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-/** Output settings (FR-04): CLI flags > repo-root `.faber-output.json` > global config > built-in defaults. */
+/** Output settings. Masking follows the separate authority rules in FR-03. */
 export interface OutputConfig {
   max_lines: number;
   max_bytes: number;
@@ -48,6 +48,11 @@ const EXPECTED: Record<Rule, string> = {
 export class OutputConfigError extends Error {}
 
 export type PartialConfig = Partial<OutputConfig>;
+
+interface ResolvedOutputConfig extends OutputConfig {
+  redactionSource: 'default' | 'user' | 'project' | 'cli';
+  ignoredProjectRedactionDisable: boolean;
+}
 
 function validValue(rule: Rule, v: unknown): boolean {
   switch (rule) {
@@ -121,19 +126,31 @@ function mergeCheckCommands(layers: PartialConfig[]): string[] {
 }
 
 /** Resolves the effective config; `projectRoot` is null when no project was found (no project config is read). */
-export function loadOutputConfig(projectRoot: string | null, cli: PartialConfig = {}, userHome?: string): OutputConfig {
+export function loadOutputConfig(projectRoot: string | null, cli: PartialConfig = {}, userHome?: string): ResolvedOutputConfig {
   const global = readLayer(globalConfigPath(userHome));
   const project = projectRoot ? readLayer(path.join(projectRoot, PROJECT_CONFIG_FILE)) : {};
   const flags = validateLayer(cli as Record<string, unknown>, 'command-line flags');
   const layers = [global, project, flags];
-  const merged = Object.assign({}, DEFAULTS, ...layers.map(({ check_commands: _c, ...rest }) => rest)) as OutputConfig;
+  const merged = Object.assign({}, DEFAULTS, ...layers.map(({
+    check_commands: _checkCommands, redact_secrets: _redactSecrets, ...rest
+  }) => rest)) as OutputConfig;
   const explicitCap = layers.map((l) => l.max_capture_mb).filter((v) => v !== undefined).pop();
   if (explicitCap !== undefined && explicitCap > merged.max_total_mb) {
     throw new OutputConfigError('max_capture_mb must not be greater than max_total_mb.');
   }
   merged.max_capture_mb = explicitCap ?? Math.min(10, merged.max_total_mb);
   merged.check_commands = mergeCheckCommands(layers);
-  return merged;
+  const projectRedaction = project.redact_secrets === true ? true : undefined;
+  let redactionSource: ResolvedOutputConfig['redactionSource'] = 'default';
+  if (flags.redact_secrets !== undefined) redactionSource = 'cli';
+  else if (projectRedaction) redactionSource = 'project';
+  else if (global.redact_secrets !== undefined) redactionSource = 'user';
+  return {
+    ...merged,
+    redact_secrets: flags.redact_secrets ?? projectRedaction ?? global.redact_secrets ?? DEFAULTS.redact_secrets,
+    redactionSource,
+    ignoredProjectRedactionDisable: project.redact_secrets === false,
+  };
 }
 
 const RUNNER_PREFIXES = [['npx'], ['pnpm', 'exec'], ['uv', 'run'], ['python', '-m'], ['python3', '-m']];

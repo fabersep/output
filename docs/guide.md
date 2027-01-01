@@ -19,11 +19,13 @@ Output uses the Git worktree root, or your current directory outside Git. Log fi
 
 Defaults let ordinary cleaned text through up to 40 lines and 4,096 bytes. In auto mode, direct text reads such as `cat`, `head` or `sed` can pass through up to 30,000 bytes regardless of line count. Offloads save up to 10 MiB of incoming data per invocation by default. A warning marks truncation and preview-only lines. Retention prunes the oldest recognized finished logs toward 20 files and 20 MiB after concurrent runs settle, subject to protection for current results. Unrelated files and partials with live or ambiguous ownership are preserved.
 
-Text masking covers recognized patterns such as supported token formats, URL credentials, private-key blocks and sensitive assignments. Review captures before sharing them. Arbitrary secrets can survive pattern masking, and binary stdout is stored without text masking. `--no-redact` disables the default text filtering for an invocation. The wrapper itself sends no data to a service. A command it launches can use its own network access and credentials.
+Text masking covers recognized patterns such as supported token formats, URL credentials, private-key blocks and sensitive assignments. Review captures before sharing them. Arbitrary secrets can survive pattern masking. Binary stdout is stored without text masking, while its text stderr follows the effective masking policy. Ambiguous token counters such as `tokens: 12345` and `TokenCount: 880` can be masked alongside sensitive assignments. Run a trusted producer directly when you need the original counters. The wrapper itself sends no data to a service. A command it launches can use its own network access and credentials.
 
 ## Configuration
 
-CLI options take precedence over `.faber-output.json` in the project root, then `.faber/output/config.json` under the selected home, then defaults. `FABER_USER_HOME` overrides the selected home. Config layers must be regular JSON files no larger than 64 KiB. Limits with an `_mb` suffix use MiB. The capture cap must fit within the total retention limit.
+For settings other than text masking, CLI options take precedence over `.faber-output.json` in the project root, then `.faber/output/config.json` under the selected home, then defaults. `FABER_USER_HOME` overrides the selected home. Config layers must be regular JSON files no larger than 64 KiB. Limits with an `_mb` suffix use MiB. The capture cap must fit within the total retention limit.
+
+Text masking defaults to on. An explicit user `redact_secrets: false` disables it unless the project sets `redact_secrets: true`. A project `redact_secrets: false` is ignored with a warning. Remove this setting from a project config copied from an older release. Use `--no-redact` for a deliberate per-run override. Before a run with masking off, Output warns on stderr and identifies the user setting or flag.
 
 ```json
 {
