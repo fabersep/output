@@ -2,7 +2,7 @@
 id: feature.command_output.acceptance_criteria
 type: acceptance_criteria
 feature: command_output
-status: draft
+status: in_review
 last_updated: 2027-01-01
 ---
 

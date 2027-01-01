@@ -2,13 +2,13 @@
 id: feature.command_output.prd
 type: prd
 feature: command_output
-status: draft
+status: in_review
 last_updated: 2027-01-01
 ---
 
 # Command Output — Product Requirements Document (PRD)
 
-Verification lives in [acceptance_criteria.md](acceptance_criteria.md). All standalone behaviors below are proposals.
+Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The owner approved the standalone scope below. Runtime verification is pending.
 
 ## 1. Capability Scope Matrix
 
@@ -112,11 +112,13 @@ flowchart TD
 
 | ID | Question / Dependency | Impact | Status |
 | :--- | :--- | :--- | :--- |
-| OQ-01 | Approve core, preview delta, deferred items and engine/platform boundaries. | First-release scope | Open |
-| OQ-02 | Finish a scope discussion or obtain an explicit owner waiver, then obtain owner approval of this PRD and BDD. | Implementation gate | Open |
-| OQ-03 | Obtain explicit repository creation and initial default-branch authorization, or access to an initialized target. | Bootstrap | Open |
+| OQ-01 | Core, preview delta, deferred items and engine/platform boundaries were approved. | First-release scope | Resolved |
+| OQ-02 | The owner waived the discussion and approved this PRD and BDD. See the review record. | Implementation gate | Resolved |
+| OQ-03 | The private target repository and initial branch are available. | Bootstrap | Resolved |
 
 ## 9. Review & Approval Record
 
 | Date | Kind | Scope | Author model | Reviewer model | Outcome | Ledger |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2027-01-01 | waiver | whole spec (FR-01–05 and AC-01–25) | Codex GPT-6 | — | Owner directed proceeding directly with the approved standalone scope. | private |
+| 2027-01-01 | approval | whole spec (FR-01–05 and AC-01–25) | Codex GPT-6 | — | Owner | private |

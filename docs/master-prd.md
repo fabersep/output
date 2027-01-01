@@ -1,7 +1,7 @@
 ---
 id: project.master_prd
 type: master_prd
-status: draft
+status: in_review
 last_updated: 2027-01-01
 ---
 
@@ -82,8 +82,8 @@ All required BDD scenarios have named standalone evidence. A clean package insta
 
 ## 9. Context Gaps, Assumptions & Open Questions
 
-- Proposed first-release scope, platform matrix, and architecture await approval.
-- Target repository creation, initial branch seeding, discussion or waiver, and feature approval are separate gates.
+- The owner approved the first-release feature scope. Platform support and architecture remain subject to implementation evidence.
+- The target repository exists. The feature PRD records the discussion waiver and approval.
 - Platform, package, and agent compatibility are unverified for the standalone product. See the [feature BDD](features/01-command-output/acceptance_criteria.md).
 
 ## Review & Approval Record

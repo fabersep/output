@@ -1,13 +1,13 @@
 ---
 id: project.architecture
 type: architecture
-status: draft
+status: in_review
 last_updated: 2027-01-01
 ---
 
 # FaberSEP Output — Architecture Guide
 
-All design rows are proposed and require approval. Module paths indicate intended placement. See the [feature contract](features/01-command-output/prd.md).
+Design rows describe the proposed architecture for the approved feature scope. Module paths indicate intended placement pending implementation. See the [feature contract](features/01-command-output/prd.md).
 
 ## 1. System Context & Purpose
 
