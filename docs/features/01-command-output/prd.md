@@ -10,6 +10,8 @@ last_updated: 2027-01-01
 
 Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The owner approved the standalone scope below. Runtime verification is pending.
 
+The package entry point provides `--help` and `--version` independently of command execution or engine setup. See the [architecture](../../architecture.md#9-public-interfaces-contracts--versioning) for the CLI contract.
+
 ## 1. Capability Scope Matrix
 
 | Capability | Target Release | Priority | Primary User / Caller | Status |

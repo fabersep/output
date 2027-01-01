@@ -1,0 +1,35 @@
+{
+  "name": "@fabersep/output",
+  "version": "0.0.0",
+  "description": "Keep long command output in local logs and return a short preview.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fabersep/output.git"
+  },
+  "homepage": "https://github.com/fabersep/output",
+  "bugs": {
+    "url": "https://github.com/fabersep/output/issues"
+  },
+  "keywords": ["fabersep", "cli", "logs", "ai-agents", "developer-tools"],
+  "bin": {
+    "faber-output": "dist/src/bin.js"
+  },
+  "files": ["dist/src/bin.js", "NOTICE"],
+  "engines": {
+    "node": "22.x || 24.x"
+  },
+  "os": ["darwin", "linux"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.15",
+    "typescript": "5.9.3"
+  }
+}

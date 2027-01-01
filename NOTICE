@@ -1,0 +1,7 @@
+FaberSEP Output
+
+The command output design originated in FaberSEP Atlas, licensed under the
+Apache License, Version 2.0.
+
+Source design:
+https://github.com/fabersep/atlas/tree/aa05bd25ad6e470c149e65a57b883d6102c91918/docs/features/05-output-hygiene
