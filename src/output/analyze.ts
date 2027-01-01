@@ -176,7 +176,7 @@ export interface TextKind {
  * A run that failed or was interrupted is never Markdown: `#` lines in a test log (TAP) look like headings, and an outline hides the errors.
  */
 export function detectTextKind(stdout: StdoutAnalyzer, truncated: boolean, failed: boolean): TextKind {
-  if (truncated || failed) return { kind: 'text' };
+  if (truncated) return { kind: 'text' };
   const json = stdout.json;
   if (/^\s*[{[]/.test(json)) {
     try {
@@ -186,6 +186,6 @@ export function detectTextKind(stdout: StdoutAnalyzer, truncated: boolean, faile
     }
   }
   if (stdout.records >= 2 && stdout.allRecordsJson) return { kind: 'ndjson' };
-  if (stdout.headingCount >= 2) return { kind: 'markdown' };
+  if (!failed && stdout.headingCount >= 2) return { kind: 'markdown' };
   return { kind: 'text' };
 }

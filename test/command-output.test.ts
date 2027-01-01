@@ -710,6 +710,11 @@ test('command_output/AC-07: deeply nested JSON remains bounded and UTF-8 samples
   assert.match(r.stdout, /kind=json/);
   assert.match(r.stdout, /"city": "İzmir"/);
   assert.ok(r.stdout.length < 2000);
+
+  const failed = gen(p, 'console.log(JSON.stringify({ error: "invalid input" })); process.exitCode = 9;', ['--max-bytes=1']);
+  assert.equal(failed.status, 9);
+  assert.match(failed.stdout, /^FAIL \(OFFLOADED\) \| exit=9 \| kind=json/);
+  assert.match(failed.stdout, /"error": "invalid input"/);
 });
 
 test('command_output/AC-13, AC-14: split private-key blocks are replaced and config opt-out is explicit', () => {
