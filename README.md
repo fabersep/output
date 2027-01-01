@@ -1,5 +1,6 @@
 # FaberSEP Output
 
+[![npm version](https://img.shields.io/npm/v/@fabersep/output)](https://www.npmjs.com/package/@fabersep/output)
 [![CI](https://github.com/fabersep/output/actions/workflows/ci.yml/badge.svg)](https://github.com/fabersep/output/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -29,10 +30,10 @@ The packaged executable was exercised on macOS and Ubuntu with Node.js 22 and 24
 
 ## Get started
 
-Use Node.js 22 or 24 on Linux or macOS. The early-access package can be installed from a built npm tarball. From a checkout, run `npm ci`, `npm run build`, and `npm pack` to produce it.
+Use Node.js 22 or 24 on Linux or macOS. Install FaberSEP Output from npm.
 
 ```sh
-npm install --global ./fabersep-output-*.tgz
+npm install --global @fabersep/output
 faber-output --version
 faber-output run -- npm test
 ```
