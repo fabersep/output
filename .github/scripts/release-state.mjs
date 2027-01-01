@@ -255,7 +255,9 @@ export async function main(argv, { env = process.env, fetch: fetchImpl = globalT
     const outcome = i >= 0 ? rest[i + 1] : undefined;
     const pkg = JSON.parse(git(['show', 'HEAD:package.json']));
     const releaseSha = findReleaseCommit({ git, version: pkg.version });
-    for (let attempt = 1; attempt <= 4; attempt++) {
+    const attempts = outcome === 'success' ? 24 : 4;
+    const delay = outcome === 'success' ? 30000 : 10000;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
       const npm = await lookupNpm({ name: pkg.name, version: pkg.version, fetch: fetchImpl });
       if (npm.state === 'present') {
         if (npm.gitHead === releaseSha) {
@@ -264,23 +266,17 @@ export async function main(argv, { env = process.env, fetch: fetchImpl = globalT
         }
         throw new Stop(`${pkg.name}@${pkg.version} is on npm but ${npm.gitHead ? `built from ${npm.gitHead}` : 'records no source commit'}, not from ${releaseSha}. No tag or release is created; reconcile by hand.`);
       }
-      if (attempt < 4) await wait(10000);
+      if (attempt < attempts) await wait(delay);
     }
     if (outcome === 'success') {
-      log(`npm publish succeeded; the registry does not show ${pkg.version} yet. Continuing.`);
-      return { confirmed: true };
+      throw new Stop(`npm accepted ${pkg.name}@${pkg.version} but it is not visible yet. Check the npm version before rerunning the release.`);
     }
-    throw new Stop(`npm publish did not succeed and the registry does not show ${pkg.name}@${pkg.version}. Nothing else is changed.`);
+    throw new Stop(`npm publish did not succeed and the registry does not show ${pkg.name}@${pkg.version}. The workflow could not confirm publication.`);
   }
 
   if (command === 'reconcile') {
     const f = await gather(deps);
     // The state is read again: publish may have just happened, or another run may have acted.
-    // --published: this run published from the release commit and confirm accepted it, but the
-    // registry may still serve the old document for a short while.
-    if (rest.includes('--published') && f.npm.state === 'absent' && f.head === f.releaseSha) {
-      f.npm = { state: 'present', gitHead: f.releaseSha };
-    }
     const d = decide(f);
     if (d.action === 'publish') throw new Stop(`${f.name}@${f.version} is not visible on npm yet; the tag and release are left for the next run.`);
     for (const n of d.notes) log(`::warning::${n}`);

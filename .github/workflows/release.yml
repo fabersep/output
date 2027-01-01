@@ -37,7 +37,7 @@ jobs:
   publish:
     needs: release-please
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: write
       id-token: write
@@ -77,4 +77,4 @@ jobs:
         if: steps.plan.outputs.action != 'noop'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/release-state.mjs reconcile ${{ steps.plan.outputs.action == 'publish' && '--published' || '' }}
+        run: node .github/scripts/release-state.mjs reconcile
