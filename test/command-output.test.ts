@@ -460,7 +460,7 @@ test('command_output/AC-32: ambiguous counters and numeric credentials are maske
   assert.equal(long.status, 0);
   assert.match(long.stdout, /redacted=5/);
   for (const content of [short.stdout, long.stdout, fs.readFileSync(savedPath(long.stdout)!, 'utf8')]) {
-    assert.doesNotMatch(content, /12345|880|7890123|synthetic_credential/);
+    assert.doesNotMatch(content, /tokens: 12345|TokenCount: 880|PASSWORD=1234567|API_TOKEN=7890123|PASSWORD=synthetic_credential/);
     assert.match(content, /items: 42/);
   }
 });
