@@ -1,22 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="228" viewBox="0 0 880 228" role="img" aria-labelledby="title desc">
-  <title id="title">From long command output to a short result and local log</title>
-  <desc id="desc">A wrapped command runs once. A short error preview and the path to a captured log appear together.</desc>
-  <style>
-    .flow { stroke-dasharray: 8 6; animation: stream 1.4s linear infinite; }
-    @keyframes stream { to { stroke-dashoffset: -28; } }
-    @media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
-  </style>
-  <rect width="880" height="228" rx="18" fill="#101821"/>
-  <g font-family="ui-monospace,monospace" font-size="16">
-    <text x="32" y="46" fill="#c0f0e2">$ faber-output run -- npm test</text>
-    <rect x="32" y="72" width="235" height="124" rx="10" fill="#1b2a37"/>
-    <text x="52" y="107" fill="#edf7ff">Long output</text>
-    <path d="M52 128h145m-145 13h178m-178 13h122m-122 13h160" stroke="#7d9bb0" stroke-width="3" stroke-linecap="round"/>
-    <path class="flow" d="M283 134h58" stroke="#68e2bf" stroke-width="3" fill="none"/>
-    <path d="m337 128 8 6-8 6" stroke="#68e2bf" stroke-width="3" fill="none"/>
-    <rect x="360" y="72" width="488" height="124" rx="10" fill="#1b2a37"/>
-    <text x="380" y="107" fill="#edf7ff">Short result + saved path</text>
-    <text x="380" y="141" fill="#ffbcac">L140: Error: demo request timed out</text>
-    <text x="380" y="171" fill="#c0f0e2">.faber-output/logs/…</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 470" width="920" height="470" role="img" aria-label="FaberSEP Output runs npm test, saves all 1,596 lines of this example locally, and returns a one-line PASS result with a log path.">
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:#1f2328}
+.bg{fill:#ffffff}.panel{fill:#f6f8fa;stroke:#d0d7de}.cell{fill:#ffffff;stroke:#d0d7de}.okline{stroke:#1a7f37}
+.q{font-size:20px;font-weight:600}.ptitle{font-size:17px;font-weight:700}.sm{font-size:13px}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.count{font-size:15px;font-weight:700}.hit{font-weight:700}
+.muted{fill:#656d76}.good{fill:#1a7f37}.kind{fill:#8250df}
+.arrow{stroke:#8250df;stroke-width:2;fill:none}.head{fill:#8250df}.arrow.ok{stroke:#1a7f37}.head.ok{fill:#1a7f37}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf3}.bg,.cell{fill:#0d1117}.panel{fill:#161b22}.panel,.cell{stroke:#30363d}.okline{stroke:#56d364}
+.muted{fill:#8b949e}.good,.head.ok{fill:#56d364}.kind,.head{fill:#d2a8ff}.arrow{stroke:#d2a8ff}.arrow.ok{stroke:#56d364}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;opacity:1!important}}
+@keyframes h1{0%,5%{opacity:0}7%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h2{0%,11%{opacity:0}13%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h3{0%,17%{opacity:0}19%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h4{0%,21%{opacity:0}23%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h5{0%,25%{opacity:0}27%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h6{0%,29%{opacity:0}31%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h7{0%,33%{opacity:0}35%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h8{0%,37%{opacity:0}39%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h9{0%,45%{opacity:0}47%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h10{0%,53%{opacity:0}55%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h11{0%,58%{opacity:0}60%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h12{0%,63%{opacity:0}65%,91%{opacity:1}94%,100%{opacity:0}}@keyframes h13{0%,67%{opacity:0}69%,91%{opacity:1}94%,100%{opacity:0}}</style>
+<rect class="bg" width="920" height="470" rx="16"/>
+<text x="460" y="42" class="q" text-anchor="middle">“Run the tests.”</text><text x="460" y="64" class="muted sm" text-anchor="middle">An example passing test run. The chat gets one line.</text>
+<rect x="30" y="92" width="370" height="262" rx="14" class="panel"/><text x="52" y="124" class="ptitle">The chat</text><text x="52" y="143" class="muted sm">what your AI assistant has to read</text>
+<rect x="520" y="92" width="370" height="262" rx="14" class="panel"/><text x="542" y="124" class="ptitle kind">FaberSEP Output, on your computer</text><text x="542" y="143" class="muted sm">runs the command and keeps the output</text>
+<g style="animation:h1 14.0s linear infinite"><rect x="52" y="162" width="326" height="36" rx="8" class="cell"/><text x="66" y="185" class="code">faber-output run -- npm test</text></g>
+<g style="animation:h2 14.0s linear infinite"><text x="460" y="170" class="muted sm" text-anchor="middle">command</text><path d="M414 184 H500" class="arrow"/><path d="M498 178 L508 184 L498 190 Z" class="head"/></g>
+<g style="animation:h3 14.0s linear infinite"><text x="542" y="174" class="code muted">✔ adds an item to the cart</text></g>
+<g style="animation:h4 14.0s linear infinite"><text x="542" y="194" class="code muted">✔ rejects an empty address</text></g>
+<g style="animation:h5 14.0s linear infinite"><text x="542" y="214" class="code muted">✔ applies the discount once</text></g>
+<g style="animation:h6 14.0s linear infinite"><text x="542" y="234" class="code muted">✔ sends the order email</text></g>
+<g style="animation:h7 14.0s linear infinite"><text x="542" y="254" class="code muted">✔ keeps the stock in sync</text></g>
+<g style="animation:h8 14.0s linear infinite"><text x="542" y="276" class="code hit">… 1,596 lines, 64.0 KB</text></g>
+<g style="animation:h9 14.0s linear infinite"><rect x="542" y="296" width="326" height="36" rx="8" class="cell"/><text x="556" y="319" class="code">capture in .faber-output/logs/</text></g>
+<g style="animation:h10 14.0s linear infinite"><text x="460" y="262" class="good count" text-anchor="middle">1 line</text><path d="M506 276 H420" class="arrow ok"/><path d="M422 270 L412 276 L422 282 Z" class="head ok"/></g>
+<g style="animation:h11 14.0s linear infinite"><rect x="52" y="248" width="326" height="56" rx="8" class="cell okline"/><text x="66" y="271" class="code"><tspan class="good hit">PASS</tspan> | exit=0 | 1596 lines | 64.0 KB</text><text x="66" y="291" class="code">| 95 ms | npm | log: …</text></g>
+<g style="animation:h12 14.0s linear infinite"><text x="52" y="332" class="muted sm">The rest is one search away when it is needed.</text></g>
+<g style="animation:h13 14.0s linear infinite"><text x="460" y="388" class="muted sm" text-anchor="middle">Also useful for other long, non-interactive commands</text><rect x="131.0" y="402" width="68" height="28" rx="14" class="cell"/><text x="165.0" y="421" class="sm" text-anchor="middle">tests</text><rect x="209.0" y="402" width="72" height="28" rx="14" class="cell"/><text x="245.0" y="421" class="sm" text-anchor="middle">builds</text><rect x="291.0" y="402" width="74" height="28" rx="14" class="cell"/><text x="328.0" y="421" class="sm" text-anchor="middle">linters</text><rect x="375.0" y="402" width="104" height="28" rx="14" class="cell"/><text x="427.0" y="421" class="sm" text-anchor="middle">type checks</text><rect x="489.0" y="402" width="78" height="28" rx="14" class="cell"/><text x="528.0" y="421" class="sm" text-anchor="middle">CI logs</text><rect x="577.0" y="402" width="104" height="28" rx="14" class="cell"/><text x="629.0" y="421" class="sm" text-anchor="middle">docker logs</text><rect x="691.0" y="402" width="98" height="28" rx="14" class="cell"/><text x="740.0" y="421" class="sm" text-anchor="middle">API output</text><text x="460" y="454" class="muted sm" text-anchor="middle">Large passing checks with a saved capture get one line. Large failures get a short preview.</text></g>
 </svg>

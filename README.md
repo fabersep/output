@@ -8,7 +8,7 @@
 
 Run a test, build, or query through `faber-output`. It preserves the child’s exit status, shows useful failure lines, and reports where it saved the captured output. This is a pre-1.0 CLI.
 
-![A long command produces a short preview and a searchable local log.](docs/assets/output-flow.svg)
+![A passing test run prints one PASS line with a path to its saved local output.](docs/assets/output-flow.svg)
 
 ## Why it exists
 
@@ -39,6 +39,8 @@ faber-output run -- npm test
 ```
 
 Run the last command from a project with an npm test script. A short result passes through after cleanup and masking. A large passing check with a saved capture prints a PASS line and a path. A large failing check prints an exit status, a preview, and useful error lines when recognized. Use the exact path in the result to inspect the retained text with `grep -n` or `sed -n`. The [guide](docs/guide.md) has a walkthrough for cases such as an unwritable log directory or a truncated capture.
+
+For example, when a failure points to line 140, read a small range around that line in the saved file. The path is printed by Output and can be used by ordinary terminal tools. The file may contain sensitive text. Masking covers recognized patterns, and the capture limit can leave later lines outside the file. See [privacy and storage](docs/guide.md#privacy-and-storage) for the defaults and limits.
 
 Installation and explicit runs can be used without agent setup. Claude Code users can preview an optional guidance block in their user `CLAUDE.md`. Apply it by running the same command without `--preview`. Undo removes the intact managed block, while leaving unrelated instructions and project logs in place. Codex, Cursor, and Antigravity get copyable manual guidance. See [setup and Atlas coexistence](docs/setup.md).
 
