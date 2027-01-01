@@ -6,7 +6,7 @@
 | --- | --- |
 | `faber-output run [options] -- <command> [args...]` | Capture a direct, non-interactive command. |
 | `faber-output init --engine <engine> [--preview] [--undo]` | Preview, apply, or undo Claude Code guidance, or print manual guidance for another engine. |
-| `faber-output doctor` | Check configuration, log storage, retention and detectable Atlas conflicts without writing. Warnings yield exit status 1. |
+| `faber-output doctor` | Report configured text masking, its source, storage, retention and detectable Atlas conflicts without writing. Warnings yield exit status 1. |
 | `faber-output --help` and `faber-output --version` | Print CLI options or the installed package version. |
 
 Choose `--mode auto` for default command detection, `--mode check` for checks, or `--mode general` for a result preview. Place wrapper options before `--` and command arguments after it. Missing commands and invalid run configuration exit 2. An executable that cannot be started exits 127.

@@ -49,11 +49,24 @@ export function runDoctor(context: SetupContext): number {
   const checks: Check[] = [];
   let config: OutputConfig | undefined;
   try {
-    config = loadOutputConfig(context.root, {}, context.home);
+    const resolved = loadOutputConfig(context.root, {}, context.home);
+    config = resolved;
     checks.push({ status: 'PASS', message: 'Output configuration is valid.' });
+    const source = resolved.redactionSource === 'default' ? 'default' : `${resolved.redactionSource} config`;
+    checks.push(resolved.redact_secrets
+      ? { status: 'PASS', message: `Text masking: on (${source}).` }
+      : { status: 'WARN', message: `Text masking: off (${source}). Set redact_secrets to true in user config to enable it.` });
+    if (resolved.ignoredProjectRedactionDisable) {
+      checks.push({ status: 'WARN', message: 'Text masking: ignored project redact_secrets: false. Remove it from .faber-output.json.' });
+    }
   } catch (error) {
-    checks.push({ status: 'WARN', message: error instanceof OutputConfigError ? error.message : 'Cannot read Output configuration.' });
+    const problem = error instanceof OutputConfigError ? error.message : 'Cannot read Output configuration.';
+    checks.push({ status: 'WARN', message: `${problem} Text masking is unresolved.` });
   }
+  checks.push({
+    status: 'INFO',
+    message: '--no-redact can disable text masking for one run. Binary stdout bypasses text masking.',
+  });
   checks.push(...storageChecks(context.root, config), guidanceCheck(context.home));
   try {
     const lock = hostFile(context.home, '.claude', '.faber-output-setup.lock');
