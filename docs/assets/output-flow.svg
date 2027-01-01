@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="228" viewBox="0 0 880 228" role="img" aria-labelledby="title desc">
+  <title id="title">From long command output to a short result and local log</title>
+  <desc id="desc">A wrapped command runs once. A short error preview and the path to a captured log appear together.</desc>
+  <style>
+    .flow { stroke-dasharray: 8 6; animation: stream 1.4s linear infinite; }
+    @keyframes stream { to { stroke-dashoffset: -28; } }
+    @media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
+  </style>
+  <rect width="880" height="228" rx="18" fill="#101821"/>
+  <g font-family="ui-monospace,monospace" font-size="16">
+    <text x="32" y="46" fill="#c0f0e2">$ faber-output run -- npm test</text>
+    <rect x="32" y="72" width="235" height="124" rx="10" fill="#1b2a37"/>
+    <text x="52" y="107" fill="#edf7ff">Long output</text>
+    <path d="M52 128h145m-145 13h178m-178 13h122m-122 13h160" stroke="#7d9bb0" stroke-width="3" stroke-linecap="round"/>
+    <path class="flow" d="M283 134h58" stroke="#68e2bf" stroke-width="3" fill="none"/>
+    <path d="m337 128 8 6-8 6" stroke="#68e2bf" stroke-width="3" fill="none"/>
+    <rect x="360" y="72" width="488" height="124" rx="10" fill="#1b2a37"/>
+    <text x="380" y="107" fill="#edf7ff">Short result + saved path</text>
+    <text x="380" y="141" fill="#ffbcac">L140: Error: demo request timed out</text>
+    <text x="380" y="171" fill="#c0f0e2">.faber-output/logs/…</text>
+  </g>
+</svg>
