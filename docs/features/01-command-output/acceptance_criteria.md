@@ -8,7 +8,7 @@ last_updated: 2027-01-01
 
 # Command Output — Acceptance Criteria (BDD)
 
-Review and approval are recorded in [prd.md](prd.md). All evidence below must come from the standalone package. Pending scenarios cover the proposed masking and mixed-output follow-up.
+Review and approval are recorded in [prd.md](prd.md). All evidence below must come from the standalone package. Pending scenarios cover the approved masking and mixed-output follow-up and await implementation evidence.
 
 Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and invalid arguments in a disposable home. Runner evidence lives in [command-output.test.ts](../../../test/command-output.test.ts). Test names identify the scenarios they exercise. Setup, coexistence and diagnostics evidence is in [setup.test.ts](../../../test/setup.test.ts), using disposable homes.
 

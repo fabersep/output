@@ -8,7 +8,7 @@ last_updated: 2027-01-01
 
 # Command Output — Product Requirements Document (PRD)
 
-Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The review record covers the approved standalone baseline. The follow-up decisions in section 7 are settled. The revised FR-02–05 and their pending scenarios require scoped review or a waiver, followed by specification approval. Runtime evidence for the standalone runner is tracked in the acceptance matrix. Setup and diagnostics evidence is linked there as well.
+Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The review record covers the approved standalone baseline. The follow-up decisions in section 7 are settled. The review record covers the waiver and approval for the revised FR-02–05 and their acceptance scenarios. Implementation evidence is pending. Runtime evidence for the standalone runner is tracked in the acceptance matrix. Setup and diagnostics evidence is linked there as well.
 
 The package entry point provides `--help` and `--version` independently of command execution or engine setup. See the [architecture](../../architecture.md#9-public-interfaces-contracts--versioning) for the CLI contract.
 
@@ -131,7 +131,7 @@ flowchart TD
 | OQ-03 | The private target repository and initial branch are available. | Bootstrap | Resolved |
 | OQ-04 | The owner accepted the masking authority, warning behavior and conservative counter treatment in section 7 on 2027-01-01. | Compatibility and text exposure | Resolved |
 | OQ-05 | The owner accepted a single mixed `.log` and diagnostics-first preview in section 7 on 2027-01-01. | File format and recoverability | Resolved |
-| OQ-06 | Complete scoped discussion or obtain an owner waiver, followed by owner approval of the revised PRD and BDD. | Follow-up implementation gate | Open |
+| OQ-06 | The owner waived scoped discussion and approved the revised PRD and BDD. See the review record. | Follow-up implementation gate | Resolved |
 
 ## 9. Review & Approval Record
 
@@ -139,3 +139,5 @@ flowchart TD
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2027-01-01 | waiver | whole spec (FR-01–05 and AC-01–25) | Codex GPT-6 | — | Owner directed proceeding directly with the approved standalone scope. | private |
 | 2027-01-01 | approval | whole spec (FR-01–05 and AC-01–25) | Codex GPT-6 | — | Owner | private |
+| 2027-01-01 | waiver | FR-02–05 and revised AC-07, AC-14–15, AC-26–34 | Codex GPT-6 | — | Owner explicitly chose direct approval of the revised PRD and BDD without a second-model discussion. | private |
+| 2027-01-01 | approval | FR-02–05 and revised AC-07, AC-14–15, AC-26–34 | Codex GPT-6 | — | Owner | private |
