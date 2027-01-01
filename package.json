@@ -16,7 +16,7 @@
   "bin": {
     "faber-output": "dist/src/bin.js"
   },
-  "files": ["dist/src/bin.js", "NOTICE"],
+  "files": ["dist/src", "NOTICE"],
   "engines": {
     "node": "22.x || 24.x"
   },

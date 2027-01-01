@@ -36,6 +36,7 @@ jobs:
           mkdir "$smoke_dir/home" "$smoke_dir/project"
           export HOME="$smoke_dir/home"
           export FABER_USER_HOME="$smoke_dir/home"
+          project_root="$PWD"
           expected_version="$(node -p 'require("./package.json").version')"
           npm pack --pack-destination "$smoke_dir"
           npm install --global --prefix "$smoke_dir/install" "$smoke_dir"/*.tgz
@@ -43,3 +44,6 @@ jobs:
           "$smoke_dir/install/bin/faber-output" --help
           test "$("$smoke_dir/install/bin/faber-output" --version)" = "$expected_version"
           test -z "$(ls -A)"
+          TEST_OUTPUT_BIN="$smoke_dir/install/bin/faber-output" node --test \
+            --test-name-pattern='small output passes|passing large check|large failure shows|SIGTERM is forwarded' \
+            "$project_root/dist/test/command-output.test.js"
