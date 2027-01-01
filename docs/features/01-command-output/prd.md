@@ -8,7 +8,7 @@ last_updated: 2027-01-01
 
 # Command Output — Product Requirements Document (PRD)
 
-Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The review record covers the approved standalone baseline. The proposed follow-up in FR-02–05 and its pending scenarios require their own review and approval. Runtime evidence for the standalone runner is tracked in the acceptance matrix. Setup and diagnostics evidence is linked there as well.
+Verification lives in [acceptance_criteria.md](acceptance_criteria.md). The review record covers the approved standalone baseline. The follow-up decisions in section 7 are settled. The revised FR-02–05 and their pending scenarios require scoped review or a waiver, followed by specification approval. Runtime evidence for the standalone runner is tracked in the acceptance matrix. Setup and diagnostics evidence is linked there as well.
 
 The package entry point provides `--help` and `--version` independently of command execution or engine setup. See the [architecture](../../architecture.md#9-public-interfaces-contracts--versioning) for the CLI contract.
 
@@ -118,6 +118,9 @@ flowchart TD
 | Independent namespace and manual migration, proposed | Reuse Atlas storage or silently migrate | Prevents cross-pruning, hidden writes and conflicting instructions. | private |
 | Detect age without age-only deletion, proposed | Delete all partials older than one hour | Active slow or quiet commands must keep their files. | private |
 | Port the reviewed preview behavior separately, proposed | Depend on merge of the Atlas preview PR | Standalone tests can verify the diagnostics without changing Atlas. | [Atlas preview PR](https://github.com/fabersep/atlas/pull/72) |
+| Project settings may strengthen masking. User opt-outs and per-run overrides remain available with warnings. | Project settings can silently weaken masking, or all configured opt-outs are removed. | Shared config cannot expose text by weakening protection, and deliberate opt-outs remain visible. | private |
+| Keep conservative masking for ambiguous numeric token assignments. | Exempt numeric values or counter-looking labels from redaction. | The same assignment form can carry a real credential. | private |
+| Use one combined text capture for mixed structured output, with diagnostics first. | Separate structured stdout and stderr files. | One capture fits the existing storage model. Separate files would retain machine-readable stdout and require shared cap, partial failure, and paired retention rules. | private |
 
 ## 8. Open Questions & Dependencies
 
@@ -126,8 +129,8 @@ flowchart TD
 | OQ-01 | Core, preview delta, deferred items and engine/platform boundaries were approved. | First-release scope | Resolved |
 | OQ-02 | The owner waived the discussion and approved this PRD and BDD. See the review record. | Implementation gate | Resolved |
 | OQ-03 | The private target repository and initial branch are available. | Bootstrap | Resolved |
-| OQ-04 | Approve the proposed masking authority, warning behavior and conservative treatment of ambiguous counters. | Compatibility and text exposure | Open |
-| OQ-05 | Approve one mixed `.log` with diagnostics first. A separate stdout file and stderr companion could retain usable structured stdout and would require rules for shared caps, partial failure and paired retention. | File format and recoverability | Open |
+| OQ-04 | The owner accepted the masking authority, warning behavior and conservative counter treatment in section 7 on 2027-01-01. | Compatibility and text exposure | Resolved |
+| OQ-05 | The owner accepted a single mixed `.log` and diagnostics-first preview in section 7 on 2027-01-01. | File format and recoverability | Resolved |
 | OQ-06 | Complete scoped discussion or obtain an owner waiver, followed by owner approval of the revised PRD and BDD. | Follow-up implementation gate | Open |
 
 ## 9. Review & Approval Record
