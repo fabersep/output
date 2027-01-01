@@ -54,15 +54,15 @@ Inspect the failure preview and the indicated log lines. A storage or capture fa
 
 | Capability | Lifecycle Status | Canonical Spec | Summary |
 | :--- | :--- | :--- | :--- |
-| Explicit command execution and capture | Draft | [Command Output PRD](features/01-command-output/prd.md) | Direct execution, bounded capture, exact child result |
-| Preview and local storage | Draft | [Command Output PRD](features/01-command-output/prd.md) | Redaction, retained files, discovery, retention, failure details |
-| Optional guidance and diagnostics | Draft | [Command Output PRD](features/01-command-output/prd.md) | Preview, explicit apply, undo, manual integration, coexistence |
+| Explicit command execution and capture | Implemented | [Command Output PRD](features/01-command-output/prd.md) | Direct execution, bounded capture, exact child result |
+| Preview and local storage | Implemented | [Command Output PRD](features/01-command-output/prd.md) | Redaction, retained files, discovery, retention, failure details |
+| Optional guidance and diagnostics | Implemented | [Command Output PRD](features/01-command-output/prd.md) | Preview, explicit apply, undo, manual integration, coexistence |
 
 ### Checked Concerns
 
 | Concern | Mark | Evidence or Reason |
 | :--- | :--- | :--- |
-| Product and platform verification | GAP-01 | Target implementation and release artifacts are pending. Atlas evidence is source material. |
+| Product and platform verification | GAP-01 | Standalone CLI behavior is covered by local and CI fixtures. Release artifact and live client checks are tracked separately. |
 | Hosted services and accounts | N/A | The product runs locally. |
 
 ## 6. Constraints & Operating Boundaries
@@ -84,7 +84,7 @@ All required BDD scenarios have named standalone evidence. A clean package insta
 
 - The owner approved the first-release feature scope. Platform support and architecture remain subject to implementation evidence.
 - The target repository exists. The feature PRD records the discussion waiver and approval.
-- Platform, package, and agent compatibility are unverified for the standalone product. See the [feature BDD](features/01-command-output/acceptance_criteria.md).
+- Local and CI tests cover Linux/macOS and Node 22/24 package smoke checks. Live host sessions and the publication artifact remain to be verified. See the [feature BDD](features/01-command-output/acceptance_criteria.md).
 
 ## Review & Approval Record
 

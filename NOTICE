@@ -13,3 +13,6 @@ e8dc5cd1ac16e05c0fb9b04b220958988a526e49.
 
 The adapted files change the command and storage namespace, limits, log
 ownership and retention, diagnostics, and package integration.
+
+Atlas compatibility identifiers for guidance and hook detection come from
+its setup implementation at aa05bd25ad6e470c149e65a57b883d6102c91918.

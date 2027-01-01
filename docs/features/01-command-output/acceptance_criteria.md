@@ -2,7 +2,7 @@
 id: feature.command_output.acceptance_criteria
 type: acceptance_criteria
 feature: command_output
-status: in_review
+status: verified
 last_updated: 2027-01-01
 ---
 
@@ -10,7 +10,7 @@ last_updated: 2027-01-01
 
 Review and approval are recorded in [prd.md](prd.md). All evidence below must come from the standalone package.
 
-Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and invalid arguments in a disposable home. Runner evidence lives in [command-output.test.ts](../../../test/command-output.test.ts). Test names identify the scenarios they exercise. The setup and diagnostics scenarios remain pending.
+Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and invalid arguments in a disposable home. Runner evidence lives in [command-output.test.ts](../../../test/command-output.test.ts). Test names identify the scenarios they exercise. Setup, coexistence and diagnostics evidence is in [setup.test.ts](../../../test/setup.test.ts), using disposable homes.
 
 ## 1. Scenario Coverage & Traceability Matrix
 
@@ -36,11 +36,11 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 | `AC-18` | `FR-04` | Happy Path | Safe storage root | Verified | `command_output/AC-18` cases in `test/command-output.test.ts` |
 | `AC-19` | `FR-04` | Validation & Error Handling | Unavailable or unsafe storage | Verified | `command_output/AC-19` cases in `test/command-output.test.ts` |
 | `AC-20` | `FR-04` | Boundary & Edge Cases | Concurrent retention | Verified | `command_output/AC-20` cases in `test/command-output.test.ts` |
-| `AC-21` | `FR-05` | Happy Path | Explicit and reversible setup | Pending | — |
-| `AC-22` | `FR-05` | Validation & Error Handling | Setup conflict or edit | Pending | — |
-| `AC-23` | `FR-05` | Happy Path | Manual host guidance | Pending | — |
-| `AC-24` | `FR-05` | Happy Path | Read-only diagnostics | Pending | — |
-| `AC-25` | `FR-05` | Boundary & Edge Cases | Coexistence and migration | Pending | — |
+| `AC-21` | `FR-05` | Happy Path | Explicit and reversible setup | Verified | `command_output/AC-21` cases in `test/setup.test.ts` |
+| `AC-22` | `FR-05` | Validation & Error Handling | Setup conflict or edit | Verified | `command_output/AC-22` cases in `test/setup.test.ts` |
+| `AC-23` | `FR-05` | Happy Path | Manual host guidance | Verified | `command_output/AC-23` cases in `test/setup.test.ts` |
+| `AC-24` | `FR-05` | Happy Path | Read-only diagnostics | Verified | `command_output/AC-24` cases in `test/setup.test.ts` |
+| `AC-25` | `FR-05` | Boundary & Edge Cases | Coexistence and migration | Verified | `command_output/AC-25` cases in `test/setup.test.ts` |
 
 ## 2. Detailed BDD Scenarios
 
