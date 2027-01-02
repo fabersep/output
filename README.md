@@ -24,6 +24,14 @@ This happened in both tries. With the method Output uses, the first result showe
 
 A second run costs time. It can also change data, or hide an error that does not happen every time.
 
+## What we measured
+
+We gave Claude Code eight jobs with long output, two tries each, with and without this method. On its own it ran the commands 47 times. With the method it ran them 26 times. It solved every job both ways.
+
+![Average number of times Claude Code ran the same command per task. Fixing failing tests: 4 on its own, 2.25 with Output's method. Reading a JSON export: 3.5 and 1. Finding linter errors: 1.5 and 1. Reading a service log: 1 and 1.](https://raw.githubusercontent.com/fabersep/output/main/docs/assets/agent-runs.svg)
+
+The gain depends on the job. For a long command that succeeds, such as the service log, Claude Code already saves the output to a file, so there was no difference. This is a small test, and it does not show a lower bill. See the [full results and limits](https://github.com/fabersep/output/blob/main/docs/benchmark.md#how-often-claude-code-runs-the-same-command).
+
 ## What Output does
 
 1. The agent runs `faber-output run -- npm run lint` instead of `npm run lint`.

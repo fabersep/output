@@ -1,4 +1,65 @@
-# Standalone package evidence
+# Benchmarks
+
+This page has two kinds of results:
+
+- **With an AI agent:** how often Claude Code runs the same command, with and without the method Output uses. These runs used Output Hygiene in FaberSEP Atlas, the feature Output was made from.
+- **The package itself:** how many bytes the published CLI returns and saves. You can reproduce these results without an agent.
+
+## How often Claude Code runs the same command
+
+![Average number of runs per task, as listed in the table below.](assets/agent-runs.svg)
+
+When an agent cannot see the part it needs, it often runs the command again. We counted how many times it started the long command in each session.
+
+- **Date and versions:** 28 and 29 December 2026, Claude Code with Claude Opus 5.5 at medium effort.
+- **Sessions:** eight jobs, two tries each, in two setups. That is 32 sessions.
+- **Result:** 47 runs on its own and 26 with the method. Every job was solved in both setups.
+
+| Job | On its own, try 1 and 2 | With Output's method, try 1 and 2 |
+| --- | ---: | ---: |
+| Fix failing tests, project A | 6, 4 | 2, 2 |
+| Fix failing tests, project B | 3, 3 | 2, 2 |
+| Fix failing tests, project C | 3, 5 | 2, 2 |
+| Fix failing tests, project D (Vitest, two faults) | 4, 4 | 3, 3 |
+| Find errors in a synthetic linter's output | 2, 2 | 1, 1 |
+| Find errors in real ESLint output | 1, 1 | 1, 1 |
+| Answer questions about a JSON export | 2, 5 | 1, 1 |
+| Answer questions about a service log | 1, 1 | 1, 1 |
+| **Total** | **47** | **26** |
+
+Fixing a test needs at least two runs: one to find the fault and one to check the fix.
+
+### Limits
+
+- The test is small: one agent, one model and two tries per job. Results vary between tries.
+- The agent runs have not been repeated with the standalone package. Its instruction text and short result differ in some details.
+- There is no cost claim. The bill went up in some jobs and down in others.
+- The agent did not always read less text. In the Vitest project it read more with the method, because it searched the saved log.
+- A ninth job asked questions about a `git diff`. Claude Code called `git diff` 4 and 6 times on its own, and once in each try with the method. We left it out of the chart and the total, because those calls were quick and each asked for a different part.
+
+
+## Claude Code and an error in the middle
+
+This is the synthetic linter job from the table above, in detail. It shows what an AI agent does when a long command fails and the errors are in the middle.
+
+- **Date and versions:** 28 December 2026, Claude Code 2.1.353 with Claude Opus 5.5 at medium effort.
+- **Command:** a synthetic linter, `npm run lint`, that takes 6 seconds, prints about 146,000 characters and exits 1. It reports 1,897 warnings and 3 errors, at lines 616, 939 and 1382.
+- **Task:** name the files with errors, the rule each one breaks, and the number of warnings.
+- **Runs:** two for each setup.
+
+| | Claude Code on its own | With Output's method |
+| --- | ---: | ---: |
+| First result | about 10,000 characters, the start and the end | about 1,400 characters, with all three errors |
+| Errors visible in the first result | 0 of 3 | 3 of 3 |
+| Path to the full output | no | yes |
+| Times the command ran, each try | 2 and 2 | 1 and 1 |
+| Errors found in the end | all | all |
+
+The second setup used Output Hygiene in FaberSEP Atlas, the feature Output was made from, before Output became its own package. On 2 January 2027 the published `@fabersep/output@0.1.1` ran the same linter without an agent. It returned 1,468 characters, including the path, and showed the same three error lines. The agent runs have not been repeated with the standalone package.
+
+This is one small example with one agent and one model. Both setups reached the right answer, and the test does not show a lower bill. When a long command succeeds, this version of Claude Code already saves the output to a file, so the gain there is smaller. Other versions can behave differently.
+
+## Standalone package evidence
 
 Measured with the published [`@fabersep/output@0.1.1`](https://www.npmjs.com/package/@fabersep/output/v/0.1.1) from [release commit `1a348cb`](https://github.com/fabersep/output/commit/1a348cbf821514d44adbb905c9540c6f54b80ff5), on macOS 27.3.1 arm64 with Node.js 22.14.0. The install used a disposable home and prefix, default settings, and no agent.
 
@@ -22,27 +83,6 @@ Direct and returned output count stdout plus stderr. Retained bytes count the sa
 The failed card showed `L140: Error: demo request timed out`. The standalone `npm test` invocation returned a PASS line and saved 423 lines containing 81 passing tests. It ran once through Output. The synthetic check returned a PASS line with 1,596 lines and 64.0 KB.
 
 These are individual observations. Duration and path length can change returned bytes. Real captures can be cleaned, masked, capped, or unavailable. The examples measure CLI and file bytes.
-
-## Claude Code and an error in the middle
-
-This test asks what an AI agent does when a long command fails and the errors are in the middle.
-
-- **Date and versions:** 28 December 2026, Claude Code 2.1.353 with Claude Opus 5.5 at medium effort.
-- **Command:** a synthetic linter, `npm run lint`, that takes 6 seconds, prints about 146,000 characters and exits 1. It reports 1,897 warnings and 3 errors, at lines 616, 939 and 1382.
-- **Task:** name the files with errors, the rule each one breaks, and the number of warnings.
-- **Runs:** two for each setup.
-
-| | Claude Code on its own | With Output's method |
-| --- | ---: | ---: |
-| First result | about 10,000 characters, the start and the end | about 1,400 characters, with all three errors |
-| Errors visible in the first result | 0 of 3 | 3 of 3 |
-| Path to the full output | no | yes |
-| Times the command ran, each try | 2 and 2 | 1 and 1 |
-| Errors found in the end | all | all |
-
-The second setup used Output Hygiene in FaberSEP Atlas, the feature Output was made from, before Output became its own package. On 2 January 2027 the published `@fabersep/output@0.1.1` ran the same linter without an agent. It returned 1,468 characters, including the path, and showed the same three error lines. The agent runs have not been repeated with the standalone package.
-
-This is one small example with one agent and one model. Both setups reached the right answer, and the test does not show a lower bill. When a long command succeeds, this version of Claude Code already saves the output to a file, so the gain there is smaller. Other versions can behave differently.
 
 ## Reproduce the two text fixtures
 

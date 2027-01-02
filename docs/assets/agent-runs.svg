@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" width="920" height="430" role="img" aria-labelledby="t d">
+<title id="t">How many times Claude Code ran the same command</title>
+<desc id="d">Average runs per task, without and with the method Output uses. Fix failing tests: 4 without, 2.25 with. Read a JSON export: 3.5 without, 1 with. Find linter errors: 1.5 without, 1 with. Read a service log: 1 without, 1 with. All tasks were solved in both setups.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:#1f2328}
+.bg{fill:#fff}.muted{fill:#59636e}.grid{stroke:#eaeef2}.axis{stroke:#8c959f}.a{fill:#8c959f}.b{fill:#8250df}
+.title{font-size:21px;font-weight:600}.sub{font-size:14px}.lab{font-size:16px;font-weight:600}.val{font-size:15px;font-weight:600}.sm{font-size:13px}
+@media (prefers-color-scheme:dark){text{fill:#e6edf3}.bg{fill:#0d1117}.muted{fill:#9198a1}.grid{stroke:#21262d}.axis{stroke:#6e7681}.a{fill:#7d8590}.b{fill:#a371f7}}
+</style>
+<rect class="bg" width="920" height="430" rx="14"/>
+<text x="32" y="40" class="title">How many times Claude Code ran the same command</text>
+<text x="32" y="64" class="sub muted">Average per task, lower is better. All tasks were solved in both setups.</text>
+<rect x="32" y="84" width="12" height="12" rx="3" class="a"/><text x="52" y="95" class="sub">Claude Code on its own</text>
+<rect x="230" y="84" width="12" height="12" rx="3" class="b"/><text x="250" y="95" class="sub">With Output’s method</text>
+<line x1="330" x2="330" y1="118" y2="374" class="axis"/><text x="330" y="393" class="sm muted" text-anchor="middle">0</text>
+<line x1="455" x2="455" y1="118" y2="374" class="grid"/><text x="455" y="393" class="sm muted" text-anchor="middle">1</text>
+<line x1="580" x2="580" y1="118" y2="374" class="grid"/><text x="580" y="393" class="sm muted" text-anchor="middle">2</text>
+<line x1="705" x2="705" y1="118" y2="374" class="grid"/><text x="705" y="393" class="sm muted" text-anchor="middle">3</text>
+<line x1="830" x2="830" y1="118" y2="374" class="grid"/><text x="830" y="393" class="sm muted" text-anchor="middle">4</text>
+<text x="32" y="141" class="lab">Fix failing tests</text><text x="32" y="160" class="sm muted">4 projects. At least 2 runs: find, then check</text><path d="M330 124h496a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-496z" class="a"/><text x="839" y="139" class="val">4</text><path d="M330 146h277.25a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-277.25z" class="b"/><text x="620.25" y="161" class="val">2.25</text>
+<text x="32" y="204" class="lab">Read a JSON export</text><text x="32" y="223" class="sm muted">1 script</text><path d="M330 187h433.5a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-433.5z" class="a"/><text x="776.5" y="202" class="val">3.5</text><path d="M330 209h121a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-121z" class="b"/><text x="464" y="224" class="val">1</text>
+<text x="32" y="267" class="lab">Find linter errors</text><text x="32" y="286" class="sm muted">2 linters</text><path d="M330 250h183.5a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-183.5z" class="a"/><text x="526.5" y="265" class="val">1.5</text><path d="M330 272h121a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-121z" class="b"/><text x="464" y="287" class="val">1</text>
+<text x="32" y="330" class="lab">Read a service log</text><text x="32" y="349" class="sm muted">1 script</text><path d="M330 313h121a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-121z" class="a"/><text x="464" y="328" class="val">1</text><path d="M330 335h121a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-121z" class="b"/><text x="464" y="350" class="val">1</text>
+<text x="32" y="416" class="sm muted">32 sessions, Claude Opus 5.5, 28–29 December 2026. Run with the Atlas feature that became Output.</text></svg>
