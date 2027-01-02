@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="492" height="476" viewBox="0 0 492 476" role="img" aria-labelledby="title description">
+  <title id="title">Find a failed command's middle error</title>
+  <desc id="description">An example command prints 500 lines and exits 1. Its preview shows a database timeout on line 250 and the saved path. Reading lines 247 through 253 of that file reveals the query and 50 millisecond wait limit on line 248 without restarting the child.</desc>
+  <style>
+    text{font:16px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#1f2328}
+    .bg{fill:#f6f8fc}.panel{fill:#fff;stroke:#c8cdd8}
+    .first{fill:#f5f0ff;stroke:#b8a5e1}.read{fill:#eaf5ef;stroke:#9cc7ae}
+    .title{font-size:24px;font-weight:700}.section{font-size:18px;font-weight:700}
+    .mono{font:16px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .detail{font-size:14px}.muted{fill:#485268}.error{fill:#9c271c;font-weight:700}
+    .link{stroke:#6545a6;stroke-width:2;fill:none}.focus{fill:none;stroke-width:3;pointer-events:none}
+    .preview-focus{stroke:#7950c2;animation:preview 7s ease-out both}
+    .read-focus{stroke:#207f50;animation:read 7s ease-out both}
+    @keyframes preview{0%,48%{opacity:1}64%,100%{opacity:0}}
+    @keyframes read{0%,48%{opacity:0}65%,88%{opacity:1}100%{opacity:0}}
+    @media(prefers-color-scheme:dark){
+      text{fill:#f3f5fb}.bg{fill:#101520}.panel{fill:#1d2636;stroke:#536078}
+      .first{fill:#2b2344;stroke:#8772b6}.read{fill:#19352e;stroke:#679883}
+      .muted{fill:#c5cddd}.error{fill:#ffa79a}.link{stroke:#d0b7ff}
+      .preview-focus{stroke:#c8a7ff}.read-focus{stroke:#86cba2}
+    }
+    @media(prefers-reduced-motion:reduce){.focus{animation:none!important;opacity:0!important}}
+  </style>
+  <rect class="bg" width="492" height="476" rx="16"/>
+  <text x="20" y="37" class="title">Find the error in the middle</text>
+  <text x="20" y="61" class="muted">One captured run · 500 lines · exit 1</text>
+
+  <rect class="first" x="20" y="88" width="452" height="121" rx="10"/>
+  <text x="36" y="116" class="section">Failure preview</text>
+  <text x="36" y="146" class="mono error">L250: Error: Database timeout</text>
+  <text x="36" y="174" class="mono muted">saved: …/.faber-output/logs/…</text>
+  <rect class="focus preview-focus" x="20" y="88" width="452" height="121" rx="10"/>
+
+  <path class="link" d="M246 209v35m-6-6 6 6 6-6"/>
+  <rect class="panel" x="20" y="253" width="452" height="53" rx="9"/>
+  <text x="36" y="286" class="mono">sed -n '247,253p' "$saved"</text>
+
+  <rect class="read" x="20" y="326" width="452" height="126" rx="10"/>
+  <text x="36" y="355" class="section">Read from the saved run</text>
+  <text x="36" y="383" class="mono">248  Query: unpaid invoices</text>
+  <text x="84" y="408" class="mono muted">wait limit 50ms</text>
+  <text x="36" y="433" class="mono error">250  Error: Database timeout</text>
+  <rect class="focus read-focus" x="20" y="326" width="452" height="126" rx="10"/>
+</svg>
