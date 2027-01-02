@@ -31,11 +31,19 @@ The selector recognizes common diagnostic forms. Unfamiliar errors, repeated noi
 
 ## My agent already shortens tool results. When does Output help?
 
-Check whether the host gives you a usable file or a way to read the original result. If it does, use that path when it meets your needs. If only a preview is available, explicitly wrapping the command gives the agent a second place to read the captured details. The agent has to invoke Output and follow the path. Output works before any shortening applied by the host.
+It helps most when a long command fails. In [our test](benchmark.md#claude-code-and-an-error-in-the-middle), Claude Code received only the start and the end of a failed command, with no path to the rest, so it ran the command again. With Output the agent sees likely errors from the middle and gets a file it can search.
+
+If your agent already gives you a file with the full result, use that file. Output works before any shortening the agent applies, and the agent has to call Output for it to help.
 
 ## How does it differ from RTK?
 
-[RTK](https://github.com/rtk-ai/rtk) documents command-specific compression and agent integrations. Output applies general capture rules to direct commands, including project-specific scripts, and exposes ordinary files for targeted reads. A filtered diff may be more useful than a generic preview of a large diff. Consider how much the agent reads before it answers correctly, including follow-up reads and any repeated runs.
+[RTK](https://github.com/rtk-ai/rtk) has a separate filter for each of 100+ known commands, and in many agents a hook applies them automatically. A command without a filter passes through unchanged by default. When a command fails or a filter trims a list, RTK keeps the full output and the agent can read it with `rtk recall <hash>`.
+
+Output applies the same rules to every command you wrap, including your own scripts. Every long result, passing or failing, is saved as an ordinary file, up to the size limit. The agent reads it with `grep`, `sed` or its own file tool. Recognized secrets are masked first.
+
+RTK suits many short, common commands. A filtered `git diff`, for example, can tell an agent more than a generic preview. Output suits long tests, builds, linters and custom scripts where the agent needs to return to the same run. Use only one of them for each command. We do not claim that either one always puts less text in front of the agent.
+
+This answer follows RTK's public documentation, read on 2 January 2027.
 
 ## How many tokens or dollars will I save?
 

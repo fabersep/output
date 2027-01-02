@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" width="920" height="520" role="img" aria-labelledby="t d">
+<title id="t">One run instead of two</title>
+<desc id="d">An AI agent asks FaberSEP Output to run npm run lint. Output runs it once on your computer, saves all 1,906 lines and returns a short result with the three errors from the middle. In a test, Claude Code alone ran the same command twice because its result showed only the start and the end.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:#1f2328}
+.bg{fill:#ffffff}.panel{fill:#f6f8fa;stroke:#d0d7de}.cell{fill:#ffffff;stroke:#d0d7de}.okline{stroke:#1a7f37}
+.q{font-size:20px;font-weight:600}.ptitle{font-size:17px;font-weight:700}.sm{font-size:13px}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.count{font-size:15px;font-weight:700}.hit{font-weight:700}
+.muted{fill:#656d76}.good{fill:#1a7f37}.kind{fill:#8250df}
+.arrow{stroke:#8250df;stroke-width:2;fill:none}.head{fill:#8250df}.arrow.ok{stroke:#1a7f37}.head.ok{fill:#1a7f37}
+@media (prefers-color-scheme:dark){
+text{fill:#e6edf3}.bg,.cell{fill:#0d1117}.panel{fill:#161b22}.panel,.cell{stroke:#30363d}.okline{stroke:#56d364}
+.muted{fill:#8b949e}.good,.head.ok{fill:#56d364}.kind,.head{fill:#d2a8ff}.arrow{stroke:#d2a8ff}.arrow.ok{stroke:#56d364}
+}
+.bad{fill:#b3261e}.badline{stroke:#b3261e}.cmp{font-size:16px;font-weight:700}.big{font-size:30px;font-weight:800}
+@media (prefers-color-scheme:dark){.bad{fill:#ff9b91}.badline{stroke:#ff9b91}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;opacity:1!important}}
+@keyframes a1{0%,3%{opacity:0}5%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a2{0%,8%{opacity:0}10%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a3{0%,13%{opacity:0}15%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a4{0%,15%{opacity:0}17%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a5{0%,19%{opacity:0}21%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a6{0%,22%{opacity:0}24%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a7{0%,25%{opacity:0}27%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a8{0%,28%{opacity:0}30%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a9{0%,33%{opacity:0}35%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a10{0%,39%{opacity:0}41%,94%{opacity:1}97%,100%{opacity:0}}@keyframes a11{0%,44%{opacity:0}46%,94%{opacity:1}97%,100%{opacity:0}}</style>
+<rect class="bg" width="920" height="520" rx="16"/>
+<text x="460" y="40" class="q" text-anchor="middle">“Fix the lint errors.”</text><text x="460" y="63" class="muted sm" text-anchor="middle">The command prints 1,906 lines. The three errors are in the middle.</text>
+<rect x="24" y="86" width="392" height="284" rx="14" class="panel"/><text x="44" y="116" class="ptitle">The chat</text><text x="44" y="135" class="muted sm">what your AI agent has to read</text>
+<rect x="520" y="86" width="376" height="284" rx="14" class="panel"/><text x="540" y="116" class="ptitle kind">FaberSEP Output, on your computer</text><text x="540" y="135" class="muted sm">runs the command once and keeps the output</text>
+<g style="animation:a1 16s linear infinite"><rect x="44" y="150" width="352" height="36" rx="8" class="cell"/><text x="58" y="173" class="code">faber-output run -- npm run lint</text></g>
+<g style="animation:a2 16s linear infinite"><text x="468" y="160" class="muted sm" text-anchor="middle">command</text><path d="M426 172 H502" class="arrow"/><path d="M500 166 L510 172 L500 178 Z" class="head"/></g>
+<g style="animation:a3 16s linear infinite"><text x="540" y="166" class="code muted">warning  prefer-const</text></g>
+<g style="animation:a4 16s linear infinite"><text x="540" y="186" class="code muted">… warnings …</text></g>
+<g style="animation:a5 16s linear infinite"><text x="540" y="208" class="code bad hit">error  src/billing/invoice.ts:161</text></g>
+<g style="animation:a6 16s linear infinite"><text x="540" y="228" class="code bad hit">error  src/auth/token.ts:17</text></g>
+<g style="animation:a7 16s linear infinite"><text x="540" y="248" class="code bad hit">error  src/jobs/cleanup.ts:105</text></g>
+<g style="animation:a8 16s linear infinite"><text x="540" y="270" class="code muted">… more warnings …</text></g>
+<g style="animation:a9 16s linear infinite"><rect x="540" y="290" width="336" height="60" rx="8" class="cell"/><text x="554" y="314" class="code hit">all 1,906 lines saved</text><text x="554" y="335" class="code muted">.faber-output/logs/</text></g>
+<g style="animation:a10 16s linear infinite"><text x="468" y="246" class="good count" text-anchor="middle">short result</text><path d="M510 260 H434" class="arrow ok"/><path d="M436 254 L426 260 L436 266 Z" class="head ok"/></g>
+<g style="animation:a11 16s linear infinite"><rect x="44" y="204" width="352" height="146" rx="8" class="cell okline"/><text x="58" y="229" class="code"><tspan class="bad hit">FAIL</tspan> | exit=1 | 1906 lines</text><text x="58" y="255" class="code">L616:  src/billing/invoice.ts:161</text><text x="58" y="277" class="code">L939:  src/auth/token.ts:17</text><text x="58" y="299" class="code">L1382: src/jobs/cleanup.ts:105</text><text x="58" y="329" class="code muted">saved: .faber-output/logs/…</text></g>
+<rect x="24" y="390" width="424" height="82" rx="12" class="cell badline"/><text x="44" y="420" class="cmp">Claude Code on its own</text><text x="44" y="445" class="muted sm">saw only the start and the end, then ran it again</text><text x="402" y="428" class="big bad" text-anchor="middle">2</text><text x="402" y="452" class="muted sm" text-anchor="middle">runs</text>
+<rect x="472" y="390" width="424" height="82" rx="12" class="cell okline"/><text x="492" y="420" class="cmp">With Output’s method</text><text x="492" y="445" class="muted sm">saw all three errors in the first result</text><text x="850" y="428" class="big good" text-anchor="middle">1</text><text x="850" y="452" class="muted sm" text-anchor="middle">run</text>
+<text x="460" y="500" class="muted sm" text-anchor="middle">Measured with Claude Code on this example, two tries each, December 2026</text>
+</svg>

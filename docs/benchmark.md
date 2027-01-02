@@ -23,6 +23,27 @@ The failed card showed `L140: Error: demo request timed out`. The standalone `np
 
 These are individual observations. Duration and path length can change returned bytes. Real captures can be cleaned, masked, capped, or unavailable. The examples measure CLI and file bytes.
 
+## Claude Code and an error in the middle
+
+This test asks what an AI agent does when a long command fails and the errors are in the middle.
+
+- **Date and versions:** 28 December 2026, Claude Code 2.1.353 with Claude Opus 5.5 at medium effort.
+- **Command:** a synthetic linter, `npm run lint`, that takes 6 seconds, prints about 146,000 characters and exits 1. It reports 1,897 warnings and 3 errors, at lines 616, 939 and 1382.
+- **Task:** name the files with errors, the rule each one breaks, and the number of warnings.
+- **Runs:** two for each setup.
+
+| | Claude Code on its own | With Output's method |
+| --- | ---: | ---: |
+| First result | about 10,000 characters, the start and the end | about 1,400 characters, with all three errors |
+| Errors visible in the first result | 0 of 3 | 3 of 3 |
+| Path to the full output | no | yes |
+| Times the command ran, each try | 2 and 2 | 1 and 1 |
+| Errors found in the end | all | all |
+
+The second setup used Output Hygiene in FaberSEP Atlas, the feature Output was made from, before Output became its own package. On 2 January 2027 the published `@fabersep/output@0.1.1` ran the same linter without an agent. It returned 1,468 characters, including the path, and showed the same three error lines. The agent runs have not been repeated with the standalone package.
+
+This is one small example with one agent and one model. Both setups reached the right answer, and the test does not show a lower bill. When a long command succeeds, this version of Claude Code already saves the output to a file, so the gain there is smaller. Other versions can behave differently.
+
 ## Reproduce the two text fixtures
 
 Run in a disposable directory with Node.js 22 or 24 and npm. Keep the quoted paths in the same shell session.
