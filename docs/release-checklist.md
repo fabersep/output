@@ -11,7 +11,7 @@ publication. [Package evidence](benchmark.md) covers the development tarball.
   Atlas. Exercise short output, non-test offload, middle failure, and exact
   status and saved path.
 - [x] Check Claude Code preview, apply, repeat and undo with file fixtures.
-  Check manual instructions, doctor, Atlas conflict handling and uninstall.
+  Check manual instructions, doctor and uninstall.
   Confirm project captures remain after package removal.
 - [x] Check Linux and macOS on Node.js 22 and 24 in CI.
 - [x] Review tracked files, commit history and email metadata, issues and pull

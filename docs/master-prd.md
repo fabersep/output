@@ -2,7 +2,7 @@
 id: project.master_prd
 type: master_prd
 status: in_review
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # FaberSEP Output — Master Product Requirements Document (PRD)
@@ -48,7 +48,7 @@ Run a test, build, or query using explicit argument boundaries. Read the pass-th
 
 ### Journey 3: Edge Cases, Failure Modes & Recovery
 
-Inspect the failure preview and the indicated log lines. A storage or capture failure produces an explicit warning and preserves the child's result. Run read-only diagnostics to inspect configuration and coexistence issues. Undo only owned guidance and retain logs; remove the package separately.
+Inspect the failure preview and the indicated log lines. A storage or capture failure produces an explicit warning and preserves the child's result. Run read-only diagnostics to inspect configuration issues. Undo only owned guidance and retain logs; remove the package separately.
 
 ## 5. Capability Overview
 
@@ -56,7 +56,7 @@ Inspect the failure preview and the indicated log lines. A storage or capture fa
 | :--- | :--- | :--- | :--- |
 | Explicit command execution and capture | Implemented | [Command Output PRD](features/01-command-output/prd.md) | Direct execution, bounded capture, exact child result |
 | Preview and local storage | Implemented | [Command Output PRD](features/01-command-output/prd.md) | Redaction, retained files, discovery, retention, failure details |
-| Optional guidance and diagnostics | Implemented | [Command Output PRD](features/01-command-output/prd.md) | Preview, explicit apply, undo, manual integration, coexistence |
+| Optional guidance and diagnostics | Implemented | [Command Output PRD](features/01-command-output/prd.md) | Preview, explicit apply, undo, manual integration |
 
 ### Checked Concerns
 

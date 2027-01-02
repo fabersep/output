@@ -1,4 +1,4 @@
-# Setup, diagnostics and Atlas coexistence
+# Setup and diagnostics
 
 Use explicit runs immediately after installation.
 
@@ -30,16 +30,8 @@ Run `faber-output init --engine <engine>` to print copyable instructions. Add or
 | Cursor | A User Rule or a rule in `.cursor/rules/`. [Cursor rules overview](https://cursor.com/blog/agent-best-practices) |
 | Antigravity | Project `AGENTS.md` or user `~/.gemini/GEMINI.md`. [Antigravity rules](https://antigravity.google/docs/rules/) |
 
-## Keep Atlas or switch guidance
-
-Output can run alongside Atlas code discovery. Continue using Atlas as usual where it already wraps command output, or invoke Output explicitly where you control the command. Select one output wrapper for each invocation.
-
-To switch defaults, run `doctor`, then preview Claude Code setup or review the manual instructions for your engine. If a conflict is reported, use Atlas's own settings or tools to disable its output wrapping before applying Output guidance. For manual hosts, inspect existing rules and hooks before adding the instructions. Check managed settings, custom paths, and rules loaded by plugins in the host itself.
-
-Copy only the wanted settings from Atlas into project `.faber-output.json` or user `.faber/output/config.json` under the selected home. Older saved files remain at their original Atlas paths. To switch back, undo the Claude Code block or remove the text you added manually, then restore your preferred Atlas guidance through Atlas.
-
 ## Diagnostics
 
-`faber-output doctor` reads the Output config, storage safety and retention, the Claude Code guidance block, and detectable Atlas conflicts. It reports counts and next steps without changing settings or deleting files. A warning returns exit status 1. An informational result alone is compatible with exit status 0. This includes a project that has yet to offload a command. The checks use `FABER_USER_HOME` when set and the user home otherwise.
+`faber-output doctor` reads the Output config, storage safety and retention, and the Claude Code guidance block. It reports counts and next steps without changing settings or deleting files. A warning returns exit status 1. An informational result alone is compatible with exit status 0. This includes a project that has yet to offload a command. The checks use `FABER_USER_HOME` when set and the user home otherwise.
 
 Doctor reports the configured text masking state and whether it comes from defaults, user config or project config. Masking off, an ignored project opt-out, or invalid configuration produces a warning. If configuration is invalid, the masking state is unresolved. A command run with `--no-redact` can override the configured state for that invocation. Binary stdout bypasses text masking.

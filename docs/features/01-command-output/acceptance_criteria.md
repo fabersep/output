@@ -10,7 +10,7 @@ last_updated: 2027-01-02
 
 Review and approval are recorded in [prd.md](prd.md). All evidence below must come from the standalone package. Pending scenarios cover the approved masking and mixed-output follow-up and await implementation evidence.
 
-Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and invalid arguments in a disposable home. Runner evidence lives in [command-output.test.ts](../../../test/command-output.test.ts). Test names identify the scenarios they exercise. Setup, coexistence and diagnostics evidence is in [setup.test.ts](../../../test/setup.test.ts), using disposable homes.
+Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and invalid arguments in a disposable home. Runner evidence lives in [command-output.test.ts](../../../test/command-output.test.ts). Test names identify the scenarios they exercise. Setup and diagnostics evidence is in [setup.test.ts](../../../test/setup.test.ts), using disposable homes.
 
 ## 1. Scenario Coverage & Traceability Matrix
 
@@ -40,7 +40,7 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 | `AC-22` | `FR-05` | Validation & Error Handling | Setup conflict or edit | Verified | `command_output/AC-22` cases in `test/setup.test.ts` |
 | `AC-23` | `FR-05` | Happy Path | Manual host guidance | Verified | `command_output/AC-23` cases in `test/setup.test.ts` |
 | `AC-24` | `FR-05` | Happy Path | Read-only diagnostics | Verified | `command_output/AC-24` cases in `test/setup.test.ts` |
-| `AC-25` | `FR-05` | Boundary & Edge Cases | Coexistence and migration | Verified | `command_output/AC-25` cases in `test/setup.test.ts` |
+| `AC-25` | `FR-05` | Boundary & Edge Cases | Other tools' files stay untouched | Verified | `command_output/AC-25` cases in `test/setup.test.ts` |
 | `AC-26` | `FR-02` | Validation & Error Handling | Failed structured stdout with stderr | Verified | `command_output/AC-26` failed JSON and NDJSON with matching stderr in `test/command-output.test.ts` |
 | `AC-27` | `FR-02` | Happy Path | Successful structured stdout with stderr | Verified | `command_output/AC-27` early warning, whitespace, final fragment and wrapper-warning cases in `test/command-output.test.ts` |
 | `AC-28` | `FR-02`, `FR-04` | Boundary & Edge Cases | Cap and interruption with partial diagnostics | Verified | `command_output/AC-28` capped, interleaved and interrupted captures in `test/command-output.test.ts` |
@@ -117,7 +117,7 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 
 #### Scenario AC-24: Read-only diagnostics
 
-- **GIVEN** Independent Output and Atlas settings, stale or suspicious partials and unsafe ignore settings.
+- **GIVEN** Output settings in two homes, stale or suspicious partials and unsafe ignore settings.
 - **WHEN** Run doctor and compare filesystem snapshots.
 - **THEN** Doctor reports actionable relevant findings, explains manual checks, and writes nothing.
 
@@ -183,11 +183,11 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 - **WHEN** Complete parallel runs and prune.
 - **THEN** Oldest owned finished captures are removed as groups, current paths and active or ambiguous partials survive, provably dead owned partials are removed, and unrelated files survive.
 
-#### Scenario AC-25: Coexistence and migration
+#### Scenario AC-25: Other tools' files stay untouched
 
-- **GIVEN** A project has existing Atlas configuration, logs and guidance.
-- **WHEN** Run Output explicitly and exercise setup preview and supported undo.
-- **THEN** Output state stays in its namespace, Atlas files are unchanged, and documentation explains manual config copying and guidance selection.
+- **GIVEN** A home and project with the host's own settings and another tool's agent and logs.
+- **WHEN** Apply setup, run a command explicitly, run doctor and undo.
+- **THEN** Output state stays in its namespace and every other file is unchanged.
 
 #### Scenario AC-28: Cap and interruption with partial diagnostics
 
@@ -255,9 +255,9 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 
 #### Scenario AC-22: Setup conflict or edit
 
-- **GIVEN** Fixtures cover Atlas wrapping, malformed config and edited owned guidance.
+- **GIVEN** Fixtures cover edited owned guidance, a linked guidance file, an interrupted write and a setup lock.
 - **WHEN** Preview or apply setup, or undo edited guidance.
-- **THEN** Output reports the conflict or ambiguity and leaves shared files intact.
+- **THEN** Output reports the problem and leaves shared files intact.
 
 #### Scenario AC-26: Failed structured stdout with stderr
 

@@ -1149,16 +1149,3 @@ test('command_output/AC-17: binary stdout and its stderr companion share the byt
   const bytes = logsOf(p.root).reduce((sum, log) => sum + fs.statSync(log).size, 0);
   assert.equal(bytes, Math.floor(0.001 * 1024 * 1024));
 });
-
-test('command_output/AC-15, AC-18: existing Atlas state is outside the runner namespace', () => {
-  const config = '{"max_lines":1}';
-  const original = 'existing Atlas output\n';
-  const p = project({ '.faber-atlas.json': config, '.faber-atlas/logs/original.log': original });
-  const small = gen(p, 'console.log("line 1\\nline 2")');
-  assert.equal(small.stdout, 'line 1\nline 2\n');
-  const large = gen(p, lines(100, (i) => `line ${i}`));
-  assert.match(savedPath(large.stdout)!, /[/.]faber-output\/logs\//);
-  assert.equal(fs.readFileSync(path.join(p.root, '.faber-atlas.json'), 'utf8'), config);
-  assert.equal(fs.readFileSync(path.join(p.root, '.faber-atlas/logs/original.log'), 'utf8'), original);
-  assert.deepEqual(fs.readdirSync(path.join(p.root, '.faber-atlas')), ['logs']);
-});

@@ -19,8 +19,7 @@ function context(): SetupContext {
   const requestedHome = path.resolve(process.env.FABER_USER_HOME || os.homedir());
   const home = fs.realpathSync(requestedHome);
   if (!fs.statSync(home).isDirectory() || path.dirname(home) === home) throw new SetupError('Select a valid user home directory.');
-  const cwd = fs.realpathSync(process.cwd());
-  return { home, cwd, root: outputProjectRoot(cwd, home) };
+  return { home, root: outputProjectRoot(fs.realpathSync(process.cwd()), home) };
 }
 
 export function setupCli(command: 'init' | 'doctor', args: string[]): number {
@@ -58,7 +57,7 @@ export function setupCli(command: 'init' | 'doctor', args: string[]): number {
   const manual = engine ? MANUAL.get(engine) : undefined;
   if (manual) {
     if (undo) console.log(`${manual.split(':')[0]}: remove only the Output guidance you added manually.`);
-    else console.log(`${manual}\nCheck any existing Atlas rule or hook first. Use a single output wrapper.\n\n${GUIDANCE}`);
+    else console.log(`${manual}\n\n${GUIDANCE}`);
     return 0;
   }
   if (engine !== 'claude-code') {

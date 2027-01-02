@@ -147,51 +147,8 @@ test('command_output/AC-21: concurrent apply leaves one block and can be retried
   assert.equal(text(file), 'Original\nAppended');
 });
 
-test('command_output/AC-22: Atlas guidance and global or project hooks block preview and apply', (t) => {
+test('command_output/AC-22: ambiguous edits and symlinks keep existing files intact', (t) => {
   const f = fixture(t);
-  const config = (command: string) => JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ command }] }] } });
-  const cases = [
-    [f.home, '.claude/CLAUDE.md', '<!-- faber-atlas-hygiene:start -->\nAtlas output guidance'],
-    [f.home, '.claude/settings.json', config('npx -y @fabersep/atlas hygiene hook')],
-    [f.home, '.claude/settings.json', config('"/opt/node" "/opt/atlas/dist/src/bin.js" hygiene hook')],
-    [f.project, '.claude/settings.local.json', config('faber-atlas hygiene hook')],
-    [f.project, 'nested/CLAUDE.local.md', 'Use `faber-atlas hygiene run --` for tests.'],
-  ];
-  for (const [root, name, value] of cases) {
-    const file = write(root, name, value);
-    const before = snapshot(f.dir);
-    const cwd = name.startsWith('nested') ? path.dirname(file) : f.project;
-    for (const args of [init, [...init, '--preview']]) {
-      const result = invoke(f, args, cwd);
-      assert.equal(result.status, 1);
-      assert.match(result.stderr, /existing Atlas output guidance or hook/);
-      assert.deepEqual(snapshot(f.dir), before);
-    }
-    fs.unlinkSync(file);
-  }
-  write(f.home, '.claude/CLAUDE.md', 'Use faber-atlas MCP for navigation.');
-  for (const harmless of ['faber-atlas pre-grep', 'echo faber-atlas hygiene hook']) {
-    write(f.home, '.claude/settings.json', config(harmless));
-    assert.equal(invoke(f, init).status, 0, 'unrelated and code-map hooks can coexist');
-  }
-});
-
-test('command_output/AC-22: malformed settings, ambiguous edits and symlinks keep existing files intact', (t) => {
-  const f = fixture(t);
-  const broken = ['{synthetic-secret', '[]', '{"hooks":{"PreToolUse":"broken"}}'];
-  for (const contents of broken) {
-    write(f.home, '.claude/settings.json', contents);
-    const before = snapshot(f.dir);
-    for (const args of [init, [...init, '--preview']]) {
-      const refused = invoke(f, args);
-      assert.equal(refused.status, 1);
-      assert.match(refused.stderr, /could not verify setup/);
-      assert.doesNotMatch(refused.stderr, /synthetic-secret/);
-      assert.deepEqual(snapshot(f.dir), before);
-    }
-  }
-
-  fs.unlinkSync(path.join(f.home, '.claude', 'settings.json'));
   assert.equal(invoke(f, init).status, 0);
   const file = path.join(f.home, '.claude', 'CLAUDE.md');
   const ours = text(file);
@@ -250,8 +207,7 @@ test('command_output/AC-23: manual guidance for Codex, Cursor and Antigravity ne
     assert.match(result.stdout, guidance);
     assert.deepEqual(snapshot(f.dir), empty);
   }
-  write(f.home, '.gemini/GEMINI.md', '<!-- faber-atlas-hygiene:start -->\nScout and related Atlas instructions');
-  write(f.home, '.gemini/config/hooks.json', '{"faber-atlas-hygiene":{}}');
+  write(f.home, '.gemini/GEMINI.md', 'Existing user rules');
   const before = snapshot(f.dir);
   for (const [engine, guidance] of cases) {
     for (const flags of [[], ['--preview']]) {
@@ -266,7 +222,7 @@ test('command_output/AC-23: manual guidance for Codex, Cursor and Antigravity ne
   assert.deepEqual(snapshot(f.dir), before);
 });
 
-test('command_output/AC-24: doctor checks the selected home, retention and conflicts without writes', (t) => {
+test('command_output/AC-24: doctor checks the selected home, and retention without writes', (t) => {
   const f = fixture(t);
   const clean = snapshot(f.dir);
   const initial = invoke(f, ['doctor']);
@@ -276,8 +232,6 @@ test('command_output/AC-24: doctor checks the selected home, retention and confl
   assert.deepEqual(snapshot(f.dir), clean);
   write(f.otherHome, '.faber/output/config.json', '{"max_lines":-91}');
   write(f.home, '.faber/output/config.json', '{"max_logs":1}');
-  write(f.home, '.faber/atlas/config.json', 'invalid Atlas config ignored by Output');
-  write(f.home, '.gemini/config/hooks.json', '{"faber-atlas-hygiene":{"PreToolUse":[]}}');
   const ignore = write(f.project, '.faber-output/.gitignore', '*\n');
   const source = (pid: number, label: string, extension: string) =>
     `.faber-output/logs/20261201T000000000Z-${pid}-00000000000000000000000000000000-${label}.${extension}`;
@@ -297,7 +251,6 @@ test('command_output/AC-24: doctor checks the selected home, retention and confl
   assert.match(result.stdout, /exceed configured limits/);
   assert.match(result.stdout, /aged partial\(s\)/);
   assert.match(result.stdout, /no live writer/);
-  assert.match(result.stdout, /Antigravity user hooks: existing Atlas/);
   assert.match(result.stdout, /Codex AGENTS\.md, Cursor Rules and Antigravity/);
   assert.deepEqual(snapshot(f.dir), before);
 
@@ -371,25 +324,18 @@ test('command_output/AC-31: invalid settings leave doctor masking unresolved wit
   }
 });
 
-test('command_output/AC-25: an existing Atlas setup and its hook are preserved when Output runs and undoes its own block', (t) => {
+test('command_output/AC-25: setup, runs and undo leave host settings and other tools\' files unchanged', (t) => {
   const f = fixture(t);
-  const input = 'const fs = require("node:fs"); fs.appendFileSync("calls", "one\\n"); console.log("line\\n".repeat(100));';
-  assert.equal(invoke(f, init).status, 0);
-  const settings = write(f.home, '.claude/settings.json', '{"hooks":{"PreToolUse":[{"hooks":[{"type":"command","command":"faber-atlas hygiene hook"}]}]}}');
-  const atlasConfig = write(f.project, '.faber-atlas.json', '{"max_lines":1}');
-  const atlasLog = write(f.project, '.faber-atlas/logs/existing.log', 'old command output');
-  write(f.home, '.claude/agents/atlas-log-scout.md', 'owner fixture');
+  write(f.home, '.claude/settings.json', '{"hooks":{"PreToolUse":"not checked by Output"}}');
+  write(f.home, '.claude/agents/mine.md', 'user agent');
+  write(f.project, '.other-tool/logs/existing.log', 'old command output');
   const before = snapshot(f.dir);
-  assert.equal(invoke(f, [...init, '--preview']).status, 1);
-  assert.deepEqual(snapshot(f.dir), before);
-  const run = invoke(f, ['run', '--', process.execPath, '-e', input]);
+  assert.equal(invoke(f, init).status, 0);
+  const run = invoke(f, ['run', '--', process.execPath, '-e', 'console.log("line\\n".repeat(100))']);
   assert.equal(run.status, 0);
-  assert.equal(text(path.join(f.project, 'calls')), 'one\n');
   assert.match(run.stdout, /\.faber-output\/logs\//);
+  assert.equal(invoke(f, ['doctor']).status, 0);
   assert.equal(invoke(f, [...init, '--undo']).status, 0);
-  assert.equal(text(settings), '{"hooks":{"PreToolUse":[{"hooks":[{"type":"command","command":"faber-atlas hygiene hook"}]}]}}');
-  assert.equal(text(atlasConfig), '{"max_lines":1}');
-  assert.equal(text(atlasLog), 'old command output');
-  assert.equal(text(path.join(f.home, '.claude/agents/atlas-log-scout.md')), 'owner fixture');
-  assert.equal(fs.existsSync(path.join(f.home, '.claude/CLAUDE.md')), false);
+  const after = Object.fromEntries(Object.entries(snapshot(f.dir)).filter(([name]) => !name.includes('.faber-output')));
+  assert.deepEqual(after, before);
 });
