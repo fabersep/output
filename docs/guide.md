@@ -6,7 +6,7 @@
 | --- | --- |
 | `faber-output run [options] -- <command> [args...]` | Capture a direct, non-interactive command. |
 | `faber-output init --engine <engine> [--preview] [--undo]` | Preview, apply, or undo Claude Code guidance, or print manual guidance for another engine. |
-| `faber-output doctor` | Report configured text masking, its source, storage, retention and detectable Atlas conflicts without writing. Warnings yield exit status 1. |
+| `faber-output doctor` | Report configured text masking, its source, storage and retention without writing. Warnings yield exit status 1. |
 | `faber-output --help` and `faber-output --version` | Print CLI options or the installed package version. |
 
 Choose `--mode auto` for default command detection, `--mode check` for checks, or `--mode general` for a result preview. Place wrapper options before `--` and command arguments after it. Missing commands and invalid run configuration exit 2. An executable that cannot be started exits 127.
@@ -51,7 +51,7 @@ npm install --global @fabersep/output
 faber-output --version
 ```
 
-If you installed with a custom npm prefix, pass that same `--prefix` when updating or removing the package. See [setup and diagnostics](setup.md) for optional Claude Code guidance, manual engines and Atlas coexistence. To update existing Claude Code guidance, preview and reapply the managed block.
+If you installed with a custom npm prefix, pass that same `--prefix` when updating or removing the package. See [setup and diagnostics](setup.md) for optional Claude Code guidance and manual engines. To update existing Claude Code guidance, preview and reapply the managed block.
 
 To remove Output, first undo Claude Code guidance or remove the manual instructions you copied. Then run `npm uninstall --global @fabersep/output`. The npm uninstall removes the package and its executable. Project captures, user and project Output configuration, and any backups remain available. Inspect and remove those files separately if desired.
 
@@ -61,6 +61,5 @@ To remove Output, first undo Claude Code guidance or remove the manual instructi
 | --- | --- |
 | No saved path | Short output passes through without a log. For an offload warning, run `doctor` in the same directory and check the storage root, write access and ignore file. |
 | A relevant line says `[not saved]` | The command went past the input cap. Increase `max_capture_mb` within `max_total_mb` before a future run if appropriate. |
-| Setup reports Atlas or invalid host settings | Review the file named in the diagnostic. Use Atlas’s own settings or tools to disable its wrapper, or keep using the direct Output command where you control wrapping. |
 | Undo reports an edited block | Review the Output guidance markers and remove only your intended lines manually. |
 | Guidance is not visible in the agent | Confirm that the host is reading the directory where you installed or copied the instructions. Check its project, user, plugin and managed settings. |

@@ -1,12 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { claudeFindings, describeFinding } from './coexistence.js';
 import { errorIs, hostFile, readText, sameFile, SetupError, type TextFile } from './files.js';
 import { GUIDANCE, planGuidance, type GuidancePlan } from './guidance.js';
 
 export interface SetupContext {
   home: string;
-  cwd: string;
   root: string | null;
 }
 
@@ -39,14 +37,8 @@ function persist(file: string, before: TextFile | null, after: string | null): v
   }
 }
 
-function refuseConflicts(context: SetupContext): void {
-  const findings = claudeFindings(context.home, context.cwd, context.root);
-  if (findings.length) throw new SetupError(findings.map(describeFinding).join('\n'));
-}
-
 export function claudeSetup(context: SetupContext, preview: boolean, undo: boolean): GuidancePlan {
   const file = hostFile(context.home, '.claude', 'CLAUDE.md');
-  if (!undo) refuseConflicts(context);
   const before = readText(file);
   const plan = planGuidance(before?.text ?? null, undo);
   if (preview || plan.action === 'none') return plan;
@@ -67,7 +59,6 @@ export function claudeSetup(context: SetupContext, preview: boolean, undo: boole
   }
 
   try {
-    if (!undo) refuseConflicts(context);
     persist(file, before, plan.text);
   } finally {
     fs.rmdirSync(lock);

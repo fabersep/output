@@ -2,7 +2,7 @@
 id: project.architecture
 type: architecture
 status: in_review
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # FaberSEP Output — Architecture Guide
@@ -98,7 +98,7 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | <a id="arc-24"></a>`ARC-24` | Persistence (CLI) | Proposed | Root-local storage separate from host guidance | src/output/logs.ts | Keep all retained command data in the project namespace |
 | <a id="arc-25"></a>`ARC-25` | Data access pattern (CLI) | Proposed | Direct reads by reported path; retention walks owned names only | src/output/logs.ts | Never follow symlinks or prune unrelated files |
-| <a id="arc-26"></a>`ARC-26` | Schema & migrations (CLI) | Proposed | Own config keys with manual copy guidance from Atlas | docs/guide.md | Do not read Atlas settings as defaults |
+| <a id="arc-26"></a>`ARC-26` | Schema & migrations (CLI) | Proposed | Own config keys | docs/guide.md | Do not read another tool's settings |
 | <a id="arc-27"></a>`ARC-27` | Transactions & consistency (CLI) | Proposed | Exclusive partial creation and same-directory atomic rename | src/output/logs.ts | Publish paths only after successful finalization |
 | <a id="arc-28"></a>`ARC-28` | Concurrency & locking (CLI) | Proposed | Concurrent runs have unique paths and preserve active files | src/output/logs.ts | Use writer identity when checking partials and tolerate already-removed files |
 | <a id="arc-30"></a>`ARC-30` | File & blob storage (CLI) | Proposed | Private directories and restricted files; binary companion stays paired | src/output/logs.ts | Validate ignore structure and reject unsafe destinations |
@@ -119,7 +119,7 @@ Design rows describe the proposed architecture for the approved feature scope. M
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | <a id="arc-43"></a>`ARC-43` | Public interfaces (CLI) | Proposed | run, init, doctor, help and version | src/bin.ts | Expose no command execution via MCP |
 | <a id="arc-44"></a>`ARC-44` | Contract source & documentation (CLI) | Proposed | Feature PRD, BDD and user guide | docs/ | Keep command help aligned with the contract |
-| <a id="arc-45"></a>`ARC-45` | Versioning & compatibility (CLI) | Proposed | Pre-1.0 package and independent Atlas namespaces | package.json, docs/guide.md | Review format breaking changes explicitly |
+| <a id="arc-45"></a>`ARC-45` | Versioning & compatibility (CLI) | Proposed | Pre-1.0 package with its own namespaces | package.json, docs/guide.md | Review format breaking changes explicitly |
 
 ### Public Interfaces
 
@@ -174,7 +174,7 @@ Design rows describe the proposed architecture for the approved feature scope. M
 ### Anti-Patterns
 
 - Executing a rewritten shell command from setup guidance.
-- Crossing into Atlas directories during retention, setup, undo or doctor.
+- Crossing into another tool's directories during retention, setup, undo or doctor.
 - Claiming an absolute Node RSS ceiling across runtimes without measured evidence.
 
 ### Technical Debt & Open Architectural Questions

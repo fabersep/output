@@ -18,7 +18,7 @@ The package entry point provides `--help` and `--version` independently of comma
 | :--- | :--- | :--- | :--- | :--- |
 | Explicit runner and full-log discovery | First release | P0 | Developer / coding agent | Draft |
 | Preview, redaction, and bounded storage | First release | P0 | Developer / coding agent | Draft |
-| Explicit setup, undo, diagnostics and coexistence | First release | P0 | Developer | Implemented |
+| Explicit setup, undo and diagnostics | First release | P0 | Developer | Implemented |
 | Mixed-output diagnostics and masking authority | Follow-up | P0 | Developer / coding agent | In Progress |
 
 ### Checked Concerns
@@ -79,9 +79,9 @@ Planning assumptions are one local project per invocation, occasional multi-mega
 - Assign collision-resistant names and publish complete logs atomically. Prune only recognized, oldest finished files, excluding results still being finalized and reported by active invocations. Keep the binary and stderr companion together for retention. Ignore unrelated files. Remove owned partials whose process is provably dead. An old partial with a live identity or ambiguous ownership must survive. Doctor reports aged ambiguous partials and leaves them in place. Count and size limits apply after concurrent runs settle, subject to protected current results.
 
 ### FR-05: Opt-in setup, undo and doctor
-- A package install and explicit run make no host configuration changes. `faber-output init --engine claude-code --preview` shows precise planned changes without writes. Explicit apply adds or updates only an owned guidance block in the selected home’s `.claude/CLAUDE.md` after checking for Atlas Output guidance or an active Atlas output wrapper. Remove conflicts explicitly with the existing product's own tooling or choose manual use. A conflict leaves shared files unchanged.
+- A package install and explicit run make no host configuration changes. `faber-output init --engine claude-code --preview` shows precise planned changes without writes. Explicit apply adds or updates only an owned guidance block in the selected home’s `.claude/CLAUDE.md`. Setup neither reads nor changes other host settings, hooks or another tool's files.
 - Repeat apply is idempotent. Undo removes only intact owned changes, preserves unrelated content and backups, and refuses ambiguous edits with a diagnostic. A failed update leaves the previous valid file. Provide manual guidance for Codex, Cursor and Antigravity with no managed writes for those engines.
-- `faber-output doctor` checks Output config, storage and ignore safety, retention, aged partials, and detectable coexistence conflicts without modifying files. Report configuration validity separately from the configured text masking state and its source (default, user or project). Warn about any ignored project disable even when masking is on. Include that a per-run opt-out can change the configured result and that binary stdout bypasses masking. Effective masking off, ignored project disables and invalid configuration are WARN findings. Return 1 if any WARN is present and 0 otherwise. With invalid configuration, report masking as unresolved. Explain where to check manual guidance. See [setup and coexistence](../../setup.md) for the keep-Atlas, switch-guidance, and undo paths. Use a single wrapping route for each invocation.
+- `faber-output doctor` checks Output config, storage and ignore safety, retention and aged partials without modifying files. Report configuration validity separately from the configured text masking state and its source (default, user or project). Warn about any ignored project disable even when masking is on. Include that a per-run opt-out can change the configured result and that binary stdout bypasses masking. Effective masking off, ignored project disables and invalid configuration are WARN findings. Return 1 if any WARN is present and 0 otherwise. With invalid configuration, report masking as unresolved. Explain where to check manual guidance. See [setup and diagnostics](../../setup.md).
 
 ## 5. Primary User / Execution Flow
 
@@ -104,8 +104,7 @@ flowchart TD
 | Capture reaches cap | Drain to completion, keep bounded diagnostics, warn about the saved boundary. |
 | Disk fails mid-run | Discard or quarantine incomplete owned data, report no full saved path and preserve child status. |
 | Live or reused PID on an aged partial | Preserve file and report it for inspection. Age alone cannot prove that the writer is gone. |
-| Malformed or conflicting host guidance | Show cause and leave host configuration intact. |
-| Atlas installed | Explicit runs use independent storage and configuration. Migration is manual and reversible. |
+| Edited or ambiguous Output guidance | Show cause and leave host configuration intact. |
 | Binary or uncaught token pattern | Document residual risk and protect storage. |
 | Existing project masking opt-out | Apply FR-03 on the next run, warn, and keep existing configuration and captures intact. |
 | Existing mixed capture with a structured extension | Apply the new naming policy to new captures. Existing files remain readable as text and follow ordinary retention. |
@@ -121,6 +120,7 @@ flowchart TD
 | Project settings may strengthen masking. User opt-outs and per-run overrides remain available with warnings. | Project settings can silently weaken masking, or all configured opt-outs are removed. | Shared config cannot expose text by weakening protection, and deliberate opt-outs remain visible. | private |
 | Keep conservative masking for ambiguous numeric token assignments. | Exempt numeric values or counter-looking labels from redaction. | The same assignment form can carry a real credential. | private |
 | Use one combined text capture for mixed structured output, with diagnostics first. | Separate structured stdout and stderr files. | One capture fits the existing storage model. Separate files would retain machine-readable stdout and require shared cap, partial failure, and paired retention rules. | private |
+| No checks for Atlas's former output wrapper. | Keep detecting it in setup and doctor. | Atlas drops that feature, so there is nothing left to conflict with. | [Atlas removal](https://github.com/fabersep/atlas/pull/74) |
 
 ## 8. Open Questions & Dependencies
 
@@ -141,3 +141,5 @@ flowchart TD
 | 2027-01-01 | approval | whole spec (FR-01–05 and AC-01–25) | Codex GPT-6 | — | Owner | private |
 | 2027-01-01 | waiver | FR-02–05 and revised AC-07, AC-14–15, AC-26–34 | Codex GPT-6 | — | Owner explicitly chose direct approval of the revised PRD and BDD without a second-model discussion. | private |
 | 2027-01-01 | approval | FR-02–05 and revised AC-07, AC-14–15, AC-26–34 | Codex GPT-6 | — | Owner | private |
+| 2027-01-02 | waiver | FR-05, AC-22, AC-24, AC-25 (Atlas conflict checks removed) | Claude Opus 5.6 | — | Owner asked for the removal directly, without a second-model discussion. | private |
+| 2027-01-02 | approval | FR-05, AC-22, AC-24, AC-25 (same scope) | Claude Opus 5.6 | — | Owner | private |

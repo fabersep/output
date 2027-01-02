@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import { loadOutputConfig, OutputConfigError, type OutputConfig } from '../output/config.js';
 import { inspectLogs } from '../output/logs.js';
-import { antigravityFindings, claudeFindings, describeFinding } from './coexistence.js';
 import type { SetupContext } from './claude.js';
 import { hostFile, readText } from './files.js';
 import { planGuidance } from './guidance.js';
@@ -76,9 +75,6 @@ export function runDoctor(context: SetupContext): number {
   } catch {
     // The guidance check already reports an inaccessible directory.
   }
-  const findings = [...claudeFindings(context.home, context.cwd, context.root), ...antigravityFindings(context.home, context.root)];
-  for (const finding of findings) checks.push({ status: 'WARN', message: describeFinding(finding) });
-  if (!findings.length) checks.push({ status: 'PASS', message: 'No Atlas output wrapper detected in known Claude Code and Antigravity paths.' });
   checks.push({ status: 'INFO', message: 'Check manually configured guidance in Codex AGENTS.md, Cursor Rules and Antigravity rules.' });
   for (const check of checks) console.log(`${check.status} ${check.message}`);
   return checks.some((check) => check.status === 'WARN') ? 1 : 0;
