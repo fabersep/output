@@ -1,6 +1,6 @@
 // Adapted from FaberSEP Atlas. See NOTICE for source revisions and changes.
 
-import { ErrorLines } from './errorLines.js';
+import { ErrorLines, MAX_ERROR_LINES } from './errorLines.js';
 
 /**
  * Bounded trackers over the cleaned output (FR-02). Pieces arrive as latin1 strings: a whole line, or a segment of a
@@ -35,10 +35,17 @@ export class LineAssembler {
   }
 }
 
+export interface FileLine {
+  n: number;
+  end: number;
+  newline: boolean;
+}
+
 export interface NumberedLine {
   n: number;
   text: string;
   cut: boolean;
+  fileLine?: FileLine;
 }
 
 /** Head, tail and matching error lines of the combined output. */
@@ -46,15 +53,24 @@ export class OutputTracker {
   lines = 0;
   readonly head: NumberedLine[] = [];
   readonly errors = new ErrorLines();
+  readonly warnings: NumberedLine[] = [];
   private tail: NumberedLine[] = [];
   readonly assembler: LineAssembler;
 
-  constructor(private readonly headCount: number, private readonly tailCount: number, lineChars: number) {
+  constructor(
+    private readonly headCount: number,
+    private readonly tailCount: number,
+    lineChars: number,
+    private readonly locateLine?: () => FileLine | undefined,
+  ) {
     this.assembler = new LineAssembler(lineChars * 4 + 16, (text, cut) => this.add(text, cut));
   }
 
   private add(text: string, cut: boolean): void {
-    const line = { n: ++this.lines, text, cut };
+    const line = { n: ++this.lines, text, cut, fileLine: this.locateLine?.() };
+    if (this.locateLine && this.warnings.length < MAX_ERROR_LINES && /warning|\bwarn\b/i.test(text)) {
+      this.warnings.push(line);
+    }
     if (this.head.length < this.headCount) this.head.push(line);
     this.errors.add(line);
     this.tail.push(line);
@@ -78,6 +94,12 @@ const MAX_HEADINGS = 30;
 const OPENING_LINES = 8;
 
 const JSON_BLOCK_SIZE = 64 * 1024;
+const JSON_START = /^[ \t\r\n]*[{[]/;
+const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+function parseJson(latin1: string): unknown {
+  return JSON.parse(UTF8.decode(Buffer.from(latin1, 'latin1'))) as unknown;
+}
 
 /** Content-kind evidence from stdout alone: a bounded JSON buffer, NDJSON records, Markdown headings. */
 export class StdoutAnalyzer {
@@ -86,6 +108,7 @@ export class StdoutAnalyzer {
   private jsonBlockUsed = 0;
   private jsonBytes = 0;
   jsonOverflow = false;
+  private structuredPrefix?: boolean;
   records = 0;
   allRecordsJson = true;
   firstRecord: unknown;
@@ -113,7 +136,15 @@ export class StdoutAnalyzer {
     }
   }
 
+  get startsStructured(): boolean {
+    return this.structuredPrefix === true;
+  }
+
   push(piece: string, lineEnd: boolean): void {
+    if (this.structuredPrefix === undefined) {
+      const first = piece.search(/[^ \t\r]/);
+      if (first >= 0) this.structuredPrefix = piece[first] === '{' || piece[first] === '[';
+    }
     if (!this.jsonOverflow) {
       const addLen = piece.length + (lineEnd ? 1 : 0);
       this.jsonBytes += addLen;
@@ -148,15 +179,15 @@ export class StdoutAnalyzer {
         if (this.headings.length < MAX_HEADINGS) this.headings.push({ level: m[1].length, text: m[2] });
       }
     }
-    if (!trimmed) return;
+    if (!cut && /^[ \t\r]*$/.test(text)) return;
     this.records++;
     if (!this.allRecordsJson) return;
-    if (cut || !/^[{[]/.test(trimmed)) {
+    if (cut || !JSON_START.test(text)) {
       this.allRecordsJson = false;
       return;
     }
     try {
-      const value = JSON.parse(Buffer.from(trimmed, 'latin1').toString('utf8')) as unknown;
+      const value = parseJson(text);
       if (this.records === 1) this.firstRecord = value;
     } catch {
       this.allRecordsJson = false;
@@ -178,9 +209,9 @@ export interface TextKind {
 export function detectTextKind(stdout: StdoutAnalyzer, truncated: boolean, failed: boolean): TextKind {
   if (truncated) return { kind: 'text' };
   const json = stdout.json;
-  if (/^\s*[{[]/.test(json)) {
+  if (JSON_START.test(json)) {
     try {
-      return { kind: 'json', json: JSON.parse(Buffer.from(json, 'latin1').toString('utf8')) as unknown };
+      return { kind: 'json', json: parseJson(json) };
     } catch {
       // Not a single JSON document; NDJSON or text below.
     }

@@ -13,6 +13,8 @@ Choose `--mode auto` for default command detection, `--mode check` for checks, o
 
 Use `grep -n 'pattern' <saved-path>` to find a line, or `sed -n '135,150p' <saved-path>` to inspect its surroundings. Substitute the exact path printed in the result and quote it if it contains spaces. The [package examples](benchmark.md) include a non-test command and a failed command with an error in the middle.
 
+For offloaded JSON or NDJSON with child stderr, Output saves one combined `.log` and puts stderr diagnostics first, even when the command succeeds. The streams can interleave, and the original structured stdout may be unrecoverable. For a machine-readable export, run the producer directly and redirect stdout and stderr separately. File references point to complete lines. A diagnostic marked `[not saved]` may have been clipped by the capture limit, interleaved into a different line, or shown only in memory.
+
 ## Privacy and storage
 
 Output uses the Git worktree root, or your current directory outside Git. Log files live at `.faber-output/logs/` and are excluded from Git through Output’s own ignore file. Output checks storage paths and uses restrictive permissions. It refuses home and filesystem roots as storage roots.

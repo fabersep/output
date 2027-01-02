@@ -271,10 +271,10 @@ test('command_output/AC-11: the last matching line, often the summary, is kept',
   assert.equal(shown[9], 'L51:  Tests  50 failed | 377 passed');
 });
 
-test('command_output/AC-07: large JSON on stdout gets a shape and sample card, stderr warnings still saved', () => {
+test('command_output/AC-07: clean large JSON gets a shape and sample card and a valid JSON file', () => {
   const p = project();
-  const r = gen(p, `console.error('DeprecationWarning: old api'); console.error('  use the new one');
-    console.log(JSON.stringify(Array.from({ length: 200 }, (_, i) => ({ id: i, name: 'item ' + i, tags: ['a', 'b'], meta: { ok: true } }))));`);
+  const r = gen(p, `console.log(JSON.stringify(Array.from({ length: 200 }, (_, i) =>
+    ({ id: i, name: 'item ' + i, tags: ['a', 'b'], meta: { ok: true } }))));`);
   assert.equal(r.status, 0);
   assert.match(r.stdout, /kind=json/);
   const shape = r.stdout.split('--- json shape ---\n')[1].split('\n--- sample')[0].split('\n');
@@ -282,16 +282,242 @@ test('command_output/AC-07: large JSON on stdout gets a shape and sample card, s
   assert.equal(shape[0], 'array[200] of:');
   assert.ok(r.stdout.includes('--- sample (first item) ---\n{\n  "id": 0,'));
   const saved = fs.readFileSync(savedPath(r.stdout)!, 'utf8');
-  assert.ok(saved.includes('DeprecationWarning') && saved.includes('"name":"item 199"'));
+  assert.equal(JSON.parse(saved)[199].name, 'item 199');
   assert.ok(savedPath(r.stdout)!.endsWith('.json'));
 });
 
 test('command_output/AC-07: large NDJSON gets the first record shape and the record count', () => {
   const p = project();
-  const r = gen(p, lines(500, (i) => JSON.stringify({ seq: i, level: 'info', msg: 'event number ' + i })));
+  const script = lines(500, (i) => JSON.stringify({ seq: i, level: 'info', msg: 'event number ' + i }));
+  const r = gen(p, script);
   assert.match(r.stdout, /^OUTPUT OFFLOADED \| exit=0 \| kind=ndjson/);
   assert.ok(r.stdout.includes('--- ndjson: 500 records; shape of the first record ---'));
   assert.ok(r.stdout.includes('  seq: number'));
+  const saved = savedPath(r.stdout)!;
+  assert.ok(saved.endsWith('.json'));
+  const records = fs.readFileSync(saved, 'utf8').trimEnd().split('\n').map((line) => JSON.parse(line));
+  assert.equal(records.length, 500);
+  assert.equal(records[499].seq, 500);
+
+  const passing = gen(p, script, ['--mode=check']);
+  assert.equal(passing.status, 0);
+  assert.match(passing.stdout, /^PASS /);
+  assert.ok(savedPath(passing.stdout)!.endsWith('.json'));
+
+  const failing = gen(p, `${script} process.exitCode = 42;`, ['--mode=check']);
+  assert.equal(failing.status, 42);
+  assert.match(failing.stdout, /^FAIL \(OFFLOADED\) \| exit=42 \| kind=ndjson/);
+  assert.match(failing.stdout, /--- first stdout record ---/);
+  assert.ok(savedPath(failing.stdout)!.endsWith('.json'));
+});
+
+test('command_output/AC-07, AC-09: malformed and non-UTF-8 structured text use log captures', () => {
+  const p = project();
+  for (const script of [
+    `process.stdout.write('[{"status":"ok"},');`,
+    `process.stdout.write(Buffer.concat([Buffer.from('{"label":"'), Buffer.from([0xc0]), Buffer.from('"}')]));`,
+    `process.stdout.write(Buffer.concat([Buffer.from([0xa0]), Buffer.from('{"id":1}\\n{"id":2}\\n')]));`,
+  ]) {
+    const r = gen(p, script, ['--max-bytes=1']);
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /kind=text/);
+    assert.ok(savedPath(r.stdout)!.endsWith('.log'));
+  }
+});
+
+test('command_output/AC-26: failed JSON and NDJSON put matching stderr first and save one combined log', () => {
+  const generators = [
+    `console.log(JSON.stringify(Array(300).fill({ status: 'ok', id: 2 })));`,
+    `for (let i = 0; i < 300; i++) console.log(JSON.stringify({ status: 'ok', id: i }));`,
+  ];
+  for (const generate of generators) {
+    const p = project();
+    const r = gen(p, `${generate}
+      setTimeout(() => {
+        console.error('some contextual failure information');
+        console.error('Error: batch write failed');
+        console.error('PASSWORD=synthetic_mixed_secret');
+        process.exitCode = 42;
+      }, 25);`, ['--mode=check']);
+    assert.equal(r.status, 42);
+    assert.match(r.stdout, /^FAIL \(OFFLOADED\) \| exit=42 \| kind=text/);
+    assert.match(r.stdout, /original structured stdout may be unrecoverable/i);
+    assert.doesNotMatch(r.stdout, /sample|"status"|synthetic_mixed_secret/);
+    const diagnostic = /^--- stderr diagnostics ---\nL(\d+): Error: batch write failed$/m.exec(r.stdout);
+    assert.ok(diagnostic);
+    const saved = savedPath(r.stdout)!;
+    assert.ok(saved.endsWith('.log'));
+    assert.deepEqual(logsOf(p.root).map((file) => fs.realpathSync(file)), [saved]);
+    const body = fs.readFileSync(saved, 'utf8');
+    assert.equal(body.split('\n')[Number(diagnostic[1]) - 1], 'Error: batch write failed');
+    assert.match(body, /"status":"ok"/);
+    assert.match(body, /PASSWORD=\[REDACTED\]/);
+    assert.doesNotMatch(body, /synthetic_mixed_secret/);
+  }
+});
+
+test('command_output/AC-27: a successful check shows an early stderr warning before ordinary output', async () => {
+  const p = project();
+  const run = startRun(p, `
+    import fs from 'node:fs';
+    for (let i = 0; i < 80; i++) {
+      if (i === 45) console.error('DeprecationWarning: old api');
+      else console.error('notice ' + i + ' ' + 'x'.repeat(150));
+    }
+    const deadline = Date.now() + 4000;
+    const timer = setInterval(() => {
+      if (fs.existsSync('continue')) {
+        clearInterval(timer);
+        console.log(JSON.stringify({ ok: true }));
+      } else if (Date.now() > deadline) process.exit(99);
+    }, 10);
+  `, ['--mode=check']);
+  await waitFor(() => logsOf(p.root).some((file) => file.endsWith('.stderr.part')));
+  writeFiles(p.root, { continue: '' });
+  const r = await run.done;
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /^OUTPUT OFFLOADED \| exit=0 \| kind=text/);
+  assert.match(r.stdout, /^--- stderr diagnostics ---\nL46: DeprecationWarning: old api$/m);
+  const saved = savedPath(r.stdout)!;
+  assert.ok(saved.endsWith('.log'));
+  assert.deepEqual(logsOf(p.root).map((file) => fs.realpathSync(file)), [saved]);
+  const lines = fs.readFileSync(saved, 'utf8').trimEnd().split('\n');
+  assert.equal(lines[45], 'DeprecationWarning: old api');
+  assert.equal(lines.at(-1), '{"ok":true}');
+});
+
+test('command_output/AC-27: stderr whitespace and final fragments differ from wrapper warnings', () => {
+  const p = project({ '.faber-output.json': '{"redact_secrets": false}' });
+  const clean = `console.log(JSON.stringify({ done: true }));`;
+  const flags = ['--mode=check', '--max-bytes=1'];
+  const wrapperOnly = gen(p, clean, flags);
+  assert.equal(wrapperOnly.status, 0);
+  assert.match(wrapperOnly.stdout, /^PASS /);
+  assert.match(wrapperOnly.stderr, /Ignored project/);
+  assert.ok(savedPath(wrapperOnly.stdout)!.endsWith('.json'));
+
+  const whitespace = gen(p, `${clean} process.stderr.write('  \t');`, flags);
+  assert.match(whitespace.stdout, /^OUTPUT OFFLOADED \| exit=0 \| kind=text/);
+  assert.ok(savedPath(whitespace.stdout)!.endsWith('.log'));
+
+  const fragment = gen(p, `${clean} setTimeout(() => process.stderr.write('warning fragment'), 20);`, flags);
+  const file = savedPath(fragment.stdout)!;
+  assert.match(fragment.stdout, /^L2: warning fragment$/m);
+  assert.ok(file.endsWith('.log'));
+  assert.equal(fs.readFileSync(file, 'utf8'), '{"done":true}\nwarning fragment');
+});
+
+test('command_output/AC-28: capped mixed output marks partial and post-cap diagnostics as unavailable', () => {
+  const p = project();
+  const r = gen(p, `
+    console.error('Error: retained detail');
+    setTimeout(() => {
+      console.log('{"rows":[');
+      setTimeout(() => {
+        console.error('Error: crossing cap ' + 'a'.repeat(220));
+        console.error('Error: after cap');
+        console.log('1]}');
+        process.exitCode = 42;
+      }, 20);
+    }, 20);
+  `, ['--max-capture-mb', String(128 / (1024 * 1024))]);
+  assert.equal(r.status, 42);
+  assert.match(r.stdout, /TRUNCATED_AT_CAPTURE_CAP/);
+  const retained = /^L(\d+): Error: retained detail$/m.exec(r.stdout);
+  assert.ok(retained);
+  assert.match(r.stdout, /^\[not saved\]: Error: crossing cap/m);
+  assert.match(r.stdout, /^\[not saved\]: Error: after cap$/m);
+  const saved = savedPath(r.stdout)!;
+  const body = fs.readFileSync(saved, 'utf8');
+  assert.ok(saved.endsWith('.log'));
+  assert.equal(Buffer.byteLength(body), 128);
+  assert.equal(body.split('\n')[Number(retained[1]) - 1], 'Error: retained detail');
+  assert.doesNotMatch(body, /Error: after cap/);
+});
+
+test('command_output/AC-28: an interleaved stderr line does not claim a combined file line', () => {
+  const p = project();
+  const r = gen(p, `
+    process.stdout.write(JSON.stringify({ text: 'a'.repeat(20000) }));
+    setTimeout(() => console.error('Error: inside a long stdout line'), 50);
+  `);
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /^\[not saved\]: Error: inside a long stdout line$/m);
+  const saved = savedPath(r.stdout)!;
+  assert.ok(saved.endsWith('.log'));
+  const body = fs.readFileSync(saved, 'utf8');
+  assert.match(body, /aError: inside a long stdout line\n/);
+});
+
+test('command_output/AC-28: interrupted mixed captures keep diagnostics and finalize a text log', async () => {
+  const p = project();
+  const run = startRun(p, `
+    console.log(JSON.stringify(Array(900).fill({ status: 'ok' })));
+    console.error('Error: pending interruption');
+    const owner = process.ppid;
+    process.on('SIGTERM', () => process.exit(143));
+    setInterval(() => { if (process.ppid !== owner) process.exit(0); }, 50);
+  `);
+  await waitFor(() => logsOf(p.root).some((f) => fs.readFileSync(f, 'utf8').includes('Error: pending interruption')));
+  run.child.kill('SIGTERM');
+  const r = await run.done;
+  assert.equal(r.code, 143);
+  assert.match(r.stdout, /^INTERRUPTED \| exit=143 \| kind=text/);
+  assert.match(r.stdout, /Error: pending interruption/);
+  assert.doesNotMatch(r.stdout, /sample|"status"/);
+  const saved = savedPath(r.stdout)!;
+  assert.ok(saved.endsWith('.log'));
+  assert.deepEqual(logsOf(p.root).map((file) => fs.realpathSync(file)), [saved]);
+});
+
+test('command_output/AC-29: mixed output warns without a path after storage or finalization failure', () => {
+  const p = project();
+  fs.mkdirSync(path.join(p.root, '.faber-output'));
+  fs.writeFileSync(path.join(p.root, '.faber-output', 'logs'), 'not a directory');
+  const script = `console.log(JSON.stringify(Array(300).fill({ status: 'ok' })));
+    console.error('Error: unable to complete batch'); process.exitCode = 42;`;
+  const unsafe = gen(p, script);
+
+  const withFault = project({ 'fault.mjs': `import fs from 'node:fs';
+    const rename = fs.renameSync;
+    fs.renameSync = (from, to) => {
+      if (String(to).endsWith('.log')) throw new Error('injected finalization failure');
+      return rename(from, to);
+    };` });
+  const failed = spawnSync(NODE, ['--import', './fault.mjs', BIN, 'run', '--', NODE, '-e', script], {
+    cwd: withFault.root, encoding: 'utf8', timeout: 10_000,
+    env: { ...process.env, HOME: withFault.home, FABER_USER_HOME: withFault.home },
+  });
+  assert.ifError(failed.error);
+  assert.deepEqual(logsOf(withFault.root), []);
+
+  for (const result of [unsafe, failed]) {
+    assert.equal(result.status, 42);
+    assert.match(result.stdout, /^FAIL .*output not saved/m);
+    assert.match(result.stdout, /WARNING: The log could not be saved/);
+    assert.match(result.stdout, /^\[not saved\]: Error: unable to complete batch$/m);
+    assert.doesNotMatch(result.stdout, /\| saved:|^L\d+:/m);
+  }
+});
+
+test('command_output/AC-34: short mixed output remains direct and existing captures stay readable', () => {
+  const p = project();
+  const first = gen(p, `console.log(JSON.stringify({ before: true }));`, ['--max-bytes=1']);
+  const legacy = savedPath(first.stdout)!;
+  const legacyBytes = '{"before":true}\nprevious stderr\n';
+  fs.writeFileSync(legacy, legacyBytes);
+  const script = `console.log(JSON.stringify({ ok: 'é' }));
+    process.stderr.write('err\\n');`;
+  const short = gen(p, script, ['--max-lines=2', '--max-bytes=16']);
+  assert.equal(short.status, 0);
+  assert.deepEqual(short.stdout.trimEnd().split('\n').sort(), ['err', '{"ok":"é"}']);
+  assert.deepEqual(logsOf(p.root).map((file) => fs.realpathSync(file)), [legacy]);
+  for (const args of [['--max-lines=1', '--max-bytes=16'], ['--max-lines=2', '--max-bytes=15']]) {
+    const long = gen(p, script, args);
+    assert.match(long.stdout, /stderr diagnostics/);
+    assert.ok(savedPath(long.stdout)!.endsWith('.log'));
+    assert.equal(fs.readFileSync(legacy, 'utf8'), legacyBytes);
+  }
 });
 
 test('command_output/AC-07: large Markdown gets a heading outline and opening snippet', () => {
@@ -836,6 +1062,7 @@ test('command_output/AC-07: deeply nested JSON remains bounded and UTF-8 samples
   const failed = gen(p, 'console.log(JSON.stringify({ error: "invalid input" })); process.exitCode = 9;', ['--max-bytes=1']);
   assert.equal(failed.status, 9);
   assert.match(failed.stdout, /^FAIL \(OFFLOADED\) \| exit=9 \| kind=json/);
+  assert.match(failed.stdout, /--- stdout sample \(top level\) ---/);
   assert.match(failed.stdout, /"error": "invalid input"/);
 });
 
