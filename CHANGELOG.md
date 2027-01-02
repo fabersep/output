@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/fabersep/output/compare/v0.1.1...v0.1.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* stop checking for the former Atlas output wrapper ([#19](https://github.com/fabersep/output/issues/19)) ([2b562d0](https://github.com/fabersep/output/commit/2b562d0397d02873ef6cc085c5bbd3449ec240c7))
+
 ## [0.1.1](https://github.com/fabersep/output/compare/v0.1.0...v0.1.1) (2027-01-02)
 
 

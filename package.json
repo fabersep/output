@@ -1,6 +1,6 @@
 {
   "name": "@fabersep/output",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Keep long command output in local logs and return a short preview.",
   "type": "module",
   "license": "Apache-2.0",
