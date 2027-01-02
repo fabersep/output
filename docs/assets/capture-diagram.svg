@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="784" viewBox="0 0 460 784" role="img" aria-labelledby="title description">
+  <title id="title">Where command output goes</title>
+  <desc id="description">The child keeps its environment and access, including its own network. FaberSEP Output processes output locally. Cleaned and masked short text passes through. Larger output and binary stdout go to capped local storage when available. The terminal or agent receives the child status and result. An agent can read a saved file and may share visible text with its provider.</desc>
+  <style>
+    svg{color:#53339d}
+    text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:#1f2328}
+    .background{fill:#f6f8fc}.panel{fill:#fff;stroke:#c7cdd8}
+    .boundary{fill:#eff3fa;stroke:#b0bbd1}
+    .policy{fill:#f4efff;stroke:#b9a7df}.storage{fill:#eaf5ef;stroke:#a0c8b2}
+    .network{fill:#fff6ea;stroke:#d5aa73}.line{fill:none;stroke:#53339d;stroke-width:2}
+    .optional{stroke:#355e50;stroke-dasharray:5 4}.external{stroke:#85531e;stroke-dasharray:5 4}
+    .display{font-size:25px;font-weight:700}.heading{font-size:17px;font-weight:700}
+    .body{font-size:15px}.small{font-size:14px}.muted{fill:#454e61}.accent{fill:#53339d}
+    @media(prefers-color-scheme:dark){
+      svg{color:#c9adff}
+      text{fill:#f4f5fa}.background{fill:#101520}
+      .panel{fill:#1d2636;stroke:#505d74}.boundary{fill:#171f2e;stroke:#56647e}
+      .policy{fill:#2b2344;stroke:#8068b2}.storage{fill:#19352e;stroke:#598c77}
+      .network{fill:#3e3020;stroke:#ad814e}.line{stroke:#c9adff}
+      .optional{stroke:#a3d8c2}.external{stroke:#f0c192}.muted{fill:#c1c9d9}.accent{fill:#d8c4ff}
+    }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" viewBox="0 0 8 8">
+      <path d="M0 0l8 4-8 4Z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <rect class="background" width="460" height="784" rx="18"/>
+  <text x="22" y="38" class="display">Where command output goes</text>
+
+  <rect class="panel" x="22" y="56" width="416" height="76" rx="10"/>
+  <text x="38" y="82" class="heading">Child command</text>
+  <text x="38" y="106" class="body muted">Inherits your environment and file access.</text>
+  <text x="38" y="124" class="small muted">The child can use its own network.</text>
+  <path class="line" d="M230 132v58" marker-end="url(#arrow)"/>
+
+  <rect class="boundary" x="14" y="155" width="432" height="419" rx="14"/>
+  <text x="30" y="183" class="heading accent">Local wrapper · no network calls</text>
+  <path class="line" d="M230 188v10M124 212v-14h212v14" marker-end="url(#arrow)"/>
+  <path class="line" d="M124 198v14" marker-end="url(#arrow)"/>
+
+  <rect class="policy" x="28" y="214" width="195" height="87" rx="9"/>
+  <text x="42" y="240" class="heading">Text streams</text>
+  <text x="42" y="265" class="body muted">ANSI cleanup and</text>
+  <text x="42" y="285" class="body muted">pattern masking</text>
+
+  <rect class="policy" x="237" y="214" width="195" height="87" rx="9"/>
+  <text x="251" y="240" class="heading">Binary stdout</text>
+  <text x="251" y="265" class="body muted">Verbatim bytes</text>
+  <text x="251" y="285" class="body muted">Stderr handled as text</text>
+
+  <path class="line" d="M124 301v36" marker-end="url(#arrow)"/>
+  <path class="line" d="M174 301v17h67v19" marker-end="url(#arrow)"/>
+  <path class="line" d="M335 301v36" marker-end="url(#arrow)"/>
+
+  <rect class="panel" x="28" y="339" width="161" height="124" rx="9"/>
+  <text x="42" y="366" class="heading">Short text</text>
+  <text x="42" y="390" class="body muted">Passes through</text>
+  <text x="42" y="410" class="body muted">after cleanup</text>
+
+  <rect class="storage" x="203" y="339" width="229" height="124" rx="9"/>
+  <text x="218" y="366" class="heading">Offloaded output</text>
+  <text x="218" y="390" class="body muted">Capped local capture</text>
+  <text x="218" y="410" class="body muted">Private partial → final file</text>
+  <text x="218" y="434" class="small muted">Storage unavailable → warning</text>
+  <text x="218" y="453" class="small muted">Finalized files → retention</text>
+
+  <path class="line" d="M109 463v26" marker-end="url(#arrow)"/>
+  <path class="line" d="M317 463v26" marker-end="url(#arrow)"/>
+  <rect class="panel" x="28" y="491" width="404" height="63" rx="9"/>
+  <text x="43" y="517" class="heading">Child exit status and result</text>
+  <text x="43" y="540" class="small muted">Text, PASS, or preview · path after finalization</text>
+
+  <path class="line" d="M228 554v46" marker-end="url(#arrow)"/>
+  <rect class="panel" x="22" y="602" width="416" height="65" rx="10"/>
+  <text x="38" y="628" class="heading">Terminal or agent host</text>
+  <text x="38" y="651" class="body muted">Can read saved lines with the printed path.</text>
+
+  <path class="line optional" d="M438 634h13V396h-17" marker-end="url(#arrow)"/>
+  <path class="line external" d="M229 667v38" marker-end="url(#arrow)"/>
+  <rect class="network" x="22" y="707" width="416" height="57" rx="10"/>
+  <text x="38" y="732" class="heading">Model provider</text>
+  <text x="38" y="753" class="small muted">An agent host may send text it displays or reads.</text>
+</svg>
