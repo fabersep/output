@@ -3,7 +3,7 @@ id: feature.command_output.acceptance_criteria
 type: acceptance_criteria
 feature: command_output
 status: in_review
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 ---
 
 # Command Output — Acceptance Criteria (BDD)
@@ -22,7 +22,7 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 | `AC-04` | `FR-01` | Boundary & Edge Cases | Signals during capture | Verified | `command_output/AC-04` cases in `test/command-output.test.ts` |
 | `AC-05` | `FR-02` | Happy Path | Passing check and full-log discovery | Verified | `command_output/AC-05` cases in `test/command-output.test.ts` |
 | `AC-06` | `FR-02` | Happy Path | Large text preview | Verified | `command_output/AC-06` cases in `test/command-output.test.ts` |
-| `AC-07` | `FR-02` | Happy Path | Clean structured previews and files | Pending | partial: existing structured preview fixtures |
+| `AC-07` | `FR-02` | Happy Path | Clean structured previews and files | Verified | `command_output/AC-07` clean JSON, clean NDJSON and Markdown cases in `test/command-output.test.ts` |
 | `AC-08` | `FR-02` | Boundary & Edge Cases | Binary and malformed text | Verified | `command_output/AC-08` cases in `test/command-output.test.ts` |
 | `AC-09` | `FR-02` | Boundary & Edge Cases | Mode and truncation behavior | Verified | `command_output/AC-09` cases in `test/command-output.test.ts` |
 | `AC-10` | `FR-02` | Happy Path | Concrete failure lines | Verified | `command_output/AC-10` cases in `test/command-output.test.ts` |
@@ -41,15 +41,15 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 | `AC-23` | `FR-05` | Happy Path | Manual host guidance | Verified | `command_output/AC-23` cases in `test/setup.test.ts` |
 | `AC-24` | `FR-05` | Happy Path | Read-only diagnostics | Verified | `command_output/AC-24` cases in `test/setup.test.ts` |
 | `AC-25` | `FR-05` | Boundary & Edge Cases | Coexistence and migration | Verified | `command_output/AC-25` cases in `test/setup.test.ts` |
-| `AC-26` | `FR-02` | Validation & Error Handling | Failed structured stdout with stderr | Pending | — |
-| `AC-27` | `FR-02` | Happy Path | Successful structured stdout with stderr | Pending | — |
-| `AC-28` | `FR-02`, `FR-04` | Boundary & Edge Cases | Cap and interruption with partial diagnostics | Pending | — |
-| `AC-29` | `FR-02`, `FR-04` | Validation & Error Handling | Mixed capture without a finalized file | Pending | — |
+| `AC-26` | `FR-02` | Validation & Error Handling | Failed structured stdout with stderr | Verified | `command_output/AC-26` failed JSON and NDJSON with matching stderr in `test/command-output.test.ts` |
+| `AC-27` | `FR-02` | Happy Path | Successful structured stdout with stderr | Verified | `command_output/AC-27` early warning, whitespace, final fragment and wrapper-warning cases in `test/command-output.test.ts` |
+| `AC-28` | `FR-02`, `FR-04` | Boundary & Edge Cases | Cap and interruption with partial diagnostics | Verified | `command_output/AC-28` capped, interleaved and interrupted captures in `test/command-output.test.ts` |
+| `AC-29` | `FR-02`, `FR-04` | Validation & Error Handling | Mixed capture without a finalized file | Verified | `command_output/AC-29` unsafe storage and finalization failure in `test/command-output.test.ts` |
 | `AC-30` | `FR-03`, `FR-04` | Boundary & Edge Cases | Masking authority and compatibility | Verified | `command_output/AC-30` masking authority, invalid settings and protected partials in `test/command-output.test.ts` |
 | `AC-31` | `FR-05` | Boundary & Edge Cases | Doctor reports masking and source | Verified | `command_output/AC-31` configured policy and invalid settings cases in `test/setup.test.ts` |
 | `AC-32` | `FR-03` | Boundary & Edge Cases | Ambiguous counters and numeric credentials | Verified | `command_output/AC-32` counter and protected partial cases in `test/command-output.test.ts` |
 | `AC-33` | `FR-02`, `FR-03` | Boundary & Edge Cases | Binary stdout and stderr policy | Verified | `command_output/AC-33` binary stderr policy, plus AC-08 verbatim binary, AC-17 shared cap and AC-20 paired retention in `test/command-output.test.ts` |
-| `AC-34` | `FR-02`, `FR-03`, `FR-04` | Boundary & Edge Cases | Short mixed output and legacy captures | Pending | — |
+| `AC-34` | `FR-02`, `FR-03`, `FR-04` | Boundary & Edge Cases | Short mixed output and legacy captures | Verified | `command_output/AC-34` short mixed output, threshold boundaries and legacy capture in `test/command-output.test.ts` |
 
 ## 2. Detailed BDD Scenarios
 
@@ -125,7 +125,7 @@ Bootstrap coverage in `test/cli.test.ts` exercises help, version metadata, and i
 
 - **GIVEN** A successful recognized check offloads valid JSON or NDJSON and emits a warning on child stderr. Separate cases emit a final stderr fragment without a newline, whitespace only, or a wrapper notice with clean child stderr.
 - **WHEN** Run each case in check mode.
-- **THEN** Child stderr yields a successful card and one combined `.log`. The card presents useful bounded stderr before any structured sample and warns about loss of recoverability. A retained final stderr fragment has a file reference only if it is a complete line at that saved position. Whitespace alone still triggers the combined format. A wrapper notice alone keeps the clean structured file and PASS.
+- **THEN** Child stderr yields a successful card and one combined `.log`. The card presents useful bounded stderr and warns about loss of recoverability. A retained final stderr fragment has a file reference only if it is a complete line at that saved position. Whitespace alone still triggers the combined format. A wrapper notice alone keeps the clean structured file and PASS.
 
 ### Group B: Boundary & Edge Cases
 

@@ -93,7 +93,7 @@ function renderPath(path: string): string {
 }
 
 function numberLabel(n: number, savedLines: number | undefined): string {
-  return `L${n}${savedLines !== undefined && n > savedLines ? ' [not saved]' : ''}: `;
+  return savedLines !== undefined && n > savedLines ? '[not saved]: ' : `L${n}: `;
 }
 
 function previewLines(lines: NumberedLine[], facts: RunFacts, options: CardOptions): string[] {
@@ -183,30 +183,53 @@ function jsonSample(value: unknown, options: CardOptions): string[] {
 }
 
 function structuredBody(f: RunFacts, s: StdoutAnalyzer, json: unknown, o: CardOptions): string[] {
+  const sampleLabel = f.exitCode ? 'stdout sample' : 'sample';
   if (f.kind === 'json') {
     const shape = jsonShape(json).map((line) => clipText(line, o.lineChars));
     if (Array.isArray(json) && json.length === 0) {
-      return ['--- json shape ---', ...shape, '--- sample (empty array) ---', '[]'];
+      return ['--- json shape ---', ...shape, `--- ${sampleLabel} (empty array) ---`, '[]'];
     }
     const sample = Array.isArray(json) ? json[0] : json;
-    return ['--- json shape ---', ...shape, `--- sample (${Array.isArray(json) ? 'first item' : 'top level'}) ---`, ...jsonSample(sample, o)];
+    return ['--- json shape ---', ...shape, `--- ${sampleLabel} (${Array.isArray(json) ? 'first item' : 'top level'}) ---`, ...jsonSample(sample, o)];
   }
   if (f.kind === 'ndjson') {
     const shape = jsonShape(s.firstRecord).map((line) => clipText(line, o.lineChars));
-    return [`--- ndjson: ${s.records} records; shape of the first record ---`, ...shape, '--- first record ---', ...jsonSample(s.firstRecord, o)];
+    return [`--- ndjson: ${s.records} records; shape of the first record ---`, ...shape, f.exitCode ? '--- first stdout record ---' : '--- first record ---', ...jsonSample(s.firstRecord, o)];
   }
   const outline = s.headings.map((h: Heading) => displayLine(`${'  '.repeat(h.level - 1)}${'#'.repeat(h.level)} ${h.text}`, o.lineChars));
   const more = s.headingCount > s.headings.length ? [`… +${s.headingCount - s.headings.length} more headings`] : [];
   return [`--- markdown outline (${s.headingCount} headings) ---`, ...outline, ...more, '--- opening ---', ...s.opening.map((l) => displayLine(l, o.lineChars))];
 }
 
-export function renderCard(f: RunFacts, t: OutputTracker, s: StdoutAnalyzer, json: unknown, o: CardOptions): string {
+function mixedStderrBody(f: RunFacts, stderr: OutputTracker, savedBytes: number, options: CardOptions): string[] {
+  const failing = f.exitCode !== 0 || f.status === 'INTERRUPTED';
+  const diagnostics = failing ? stderr.errors.shown(false).map(({ line }) => line) : stderr.warnings;
+  const head = stderr.head.filter((line) => line.text.trim());
+  const selected = diagnostics.length ? diagnostics : (head.length ? head : stderr.tailLines(5));
+  const lines = selected.map((line) => {
+    const position = line.fileLine;
+    const saved = f.savedPath && position && position.end <= savedBytes && (position.newline || position.end === f.bytes);
+    const prefix = saved ? `L${position.n}: ` : '[not saved]: ';
+    return prefix + displayLine(line.text, Math.max(0, options.lineChars - prefix.length), line.cut);
+  });
+  return ['--- stderr diagnostics ---', ...(lines.length ? lines : ['(no displayable stderr)'])];
+}
+
+export function renderCard(
+  f: RunFacts,
+  t: OutputTracker,
+  s: StdoutAnalyzer,
+  json: unknown,
+  o: CardOptions,
+  mixed?: { stderr: OutputTracker; savedBytes: number },
+): string {
   const stderrHeading = f.stderrSavedPath ? `--- stderr (saved: ${renderPath(f.stderrSavedPath)}) ---` : '--- stderr ---';
   const binaryStatus = f.savedPath ? (f.truncated ? 'saved up to the capture cap' : 'saved verbatim') : 'not saved';
   const body = f.kind === 'binary'
     ? [`Binary stdout (${f.mime ?? 'binary'}, ${formatBytes(f.bytes)}) ${binaryStatus}; raw bytes are never printed.`,
       ...(t.lines ? [stderrHeading, ...textBody(f, t, o)] : [])]
-    : f.kind === 'text' ? textBody(f, t, o) : structuredBody(f, s, json, o);
+    : mixed ? mixedStderrBody(f, mixed.stderr, mixed.savedBytes, o)
+      : f.kind === 'text' ? textBody(f, t, o) : structuredBody(f, s, json, o);
   const hint = f.savedPath || f.stderrSavedPath ? ['Next: search or read the saved file when you need more detail.'] : [];
   return [header(f), ...f.warnings.map((w) => `WARNING: ${w}`), ...body, ...hint].join('\n');
 }

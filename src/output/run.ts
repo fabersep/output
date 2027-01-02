@@ -84,7 +84,11 @@ export async function runCommand(argv: [string, ...string[]], mode: RunMode, con
   }
 
   const content = capture.binary ? null : detectTextKind(capture.analyzer, capture.truncated, result.interrupted || result.status !== 0);
-  const kind = content?.kind ?? 'binary';
+  const structuredPrefix = capture.analyzer.startsStructured && (capture.truncated || capture.analyzer.jsonOverflow);
+  const mixed = capture.hasStderr && content !== null && (
+    content.kind === 'json' || content.kind === 'ndjson' || structuredPrefix
+  );
+  const kind = mixed ? 'text' : content?.kind ?? 'binary';
   capture.closeDisk();
   const part = capture.partPath ?? capture.stderrPartPath;
   const dir = part ? path.dirname(part) : null;
@@ -106,6 +110,7 @@ export async function runCommand(argv: [string, ...string[]], mode: RunMode, con
   }
   try {
     const warnings: string[] = [];
+    if (mixed) warnings.push('Child stdout and stderr were combined. Original structured stdout may be unrecoverable. Run the producer directly for exports.');
     if (capture.truncated) warnings.push('The saved output stops at the capture cap. Lines marked [not saved] are preview-only.');
     if (!root) warnings.push('No safe project root found. The output could not be saved.');
     else if (!savedPath) warnings.push('The log could not be saved. Check Output storage permissions and its ignore file.');
@@ -122,15 +127,17 @@ export async function runCommand(argv: [string, ...string[]], mode: RunMode, con
       label: commandLabel(command),
       savedPath,
       stderrSavedPath,
-      savedLines: capture.truncated ? kind === 'binary' ? capture.stderrSavedLines : capture.mainSavedLines : undefined,
+      savedLines: kind === 'binary'
+        ? (!stderrSavedPath ? 0 : capture.truncated ? capture.stderrSavedLines : undefined)
+        : (!savedPath ? 0 : capture.truncated ? capture.completeMainLines : undefined),
       warnings,
     };
     const check = mode === 'check' || (mode === 'auto' && isCheckCommand(argv, config.check_commands));
-    const showPass = check && !result.status && !result.interrupted && kind !== 'binary' && savedPath && !capture.truncated;
+    const showPass = check && !mixed && !result.status && !result.interrupted && kind !== 'binary' && savedPath && !capture.truncated;
     const output = showPass ? renderPassLine(facts) : renderCard(facts, capture.tracker, capture.analyzer, content?.json, {
       tail: config.preview_tail,
       lineChars: config.preview_line_chars,
-    });
+    }, mixed ? { stderr: capture.stderr, savedBytes: capture.mainSavedBytes } : undefined);
     await writeOutput(`${output}\n`);
   } finally {
     try {

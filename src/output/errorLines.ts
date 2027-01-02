@@ -78,7 +78,7 @@ export class ErrorLines {
   }
 
   /** At most `MAX_ERROR_LINES` in the order of the output: the most frequent errors, then mentions, and always the last match. */
-  shown(): ErrorLine[] {
+  shown(inOutputOrder = true): ErrorLine[] {
     const byCount = [...this.statements.values()].sort((a, b) => b.times - a.times || a.line.n - b.line.n);
     const ranked = [...byCount, ...this.mentions];
     const picked = ranked.slice(0, MAX_ERROR_LINES);
@@ -87,6 +87,6 @@ export class ErrorLines {
     if (ranked.length > MAX_ERROR_LINES && last && !picked.some((e) => e.line.text === last.line.text)) {
       picked[MAX_ERROR_LINES - 1] = { line: last.line, times: 1 };
     }
-    return picked.sort((a, b) => a.line.n - b.line.n);
+    return inOutputOrder ? picked.sort((a, b) => a.line.n - b.line.n) : picked;
   }
 }

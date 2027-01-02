@@ -2,7 +2,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { OutputTracker, StdoutAnalyzer } from './analyze.js';
+import { OutputTracker, StdoutAnalyzer, type FileLine } from './analyze.js';
 import { detectBinary, type BinaryType } from './card.js';
 import type { OutputConfig } from './config.js';
 import { ensureLogsDir, PART_SUFFIX } from './logs.js';
@@ -70,6 +70,8 @@ function unlinkSilent(file: string | null): void {
 
 export class Capture {
   readonly tracker: OutputTracker;
+  readonly stderr: OutputTracker;
+  hasStderr = false;
   readonly analyzer: StdoutAnalyzer;
   readonly redactor: Record<StreamName, Redactor>;
   binary: BinaryType | null = null;
@@ -87,6 +89,8 @@ export class Capture {
   private pendingStderrBytes = 0;
   private partial: Record<StreamName, string> = { stdout: '', stderr: '' };
   private atLineStart: Record<StreamName, boolean> = { stdout: true, stderr: true };
+  private atMainLineStart = true;
+  private stderrPosition?: FileLine;
   private fd: number | null = null;
   private stderrFd: number | null = null;
   private written = 0;
@@ -98,6 +102,8 @@ export class Capture {
 
   constructor(private readonly config: OutputConfig, private readonly logsRoot: string | null, private readonly baseName: string) {
     this.tracker = new OutputTracker(config.preview_head, Math.max(10, config.preview_tail), config.preview_line_chars);
+    this.stderr = new OutputTracker(Math.min(10, Math.max(1, config.preview_head)), 5,
+      config.preview_line_chars, () => this.stderrPosition);
     this.analyzer = new StdoutAnalyzer(Math.min(JSON_PARSE_MAX, config.max_capture_mb * MB));
     this.redactor = { stdout: new Redactor(config.redact_secrets), stderr: new Redactor(config.redact_secrets) };
     this.capBytes = Math.floor(config.max_capture_mb * MB);
@@ -108,7 +114,16 @@ export class Capture {
     return this.redactor.stdout.count + this.redactor.stderr.count;
   }
 
+  get mainSavedBytes(): number {
+    return this.written;
+  }
+
+  get completeMainLines(): number {
+    return this.mainSavedLines + Number(this.written === this.bytes && !this.atMainLineStart);
+  }
+
   data(stream: StreamName, chunk: Buffer): void {
+    if (stream === 'stderr' && chunk.length) this.hasStderr = true;
     if (!this.decided) {
       if (stream === 'stdout') {
         this.pending.push({ stream, chunk });
@@ -226,12 +241,22 @@ export class Capture {
     this.partial[stream] = buf;
   }
 
+  private trackStderr(cleaned: string, lineEnd: boolean, size: number): void {
+    // A stream line can point into the combined file only if it starts on a file line
+    // boundary and no bytes from stdout appear between its segments.
+    let line = this.stderrPosition?.end === this.bytes ? this.stderrPosition.n : undefined;
+    if (this.atLineStart.stderr) line = this.atMainLineStart ? this.tracker.lines + 1 : undefined;
+    this.stderrPosition = line === undefined ? undefined : { n: line, end: this.bytes + size, newline: lineEnd };
+    this.stderr.assembler.push(cleaned, lineEnd);
+  }
+
   private emit(stream: StreamName, raw: string, lineEnd: boolean): void {
     const cleaned = this.redactor[stream].redact(stripAnsi(raw), this.atLineStart[stream], lineEnd);
+    const text = lineEnd ? `${cleaned}\n` : cleaned;
+    if (stream === 'stderr' && !this.binary) this.trackStderr(cleaned, lineEnd, text.length);
     this.atLineStart[stream] = lineEnd;
     this.tracker.assembler.push(cleaned, lineEnd);
     if (stream === 'stdout') this.analyzer.push(cleaned, lineEnd);
-    const text = lineEnd ? `${cleaned}\n` : cleaned;
     const rawSize = raw.length + Number(lineEnd);
     const allowed = this.takeRaw(rawSize);
     // A redacted segment can change length. Never slice through its raw input to fill the cap.
@@ -241,6 +266,7 @@ export class Capture {
       return;
     }
     this.bytes += text.length;
+    if (text.length) this.atMainLineStart = lineEnd;
     if (!this.offloaded) {
       if (kept) this.memory.push(kept);
       if (this.bytes > this.config.max_bytes || this.tracker.lines > this.config.max_lines || this.truncated) {
@@ -339,6 +365,7 @@ export class Capture {
       this.partial[stream] = '';
     }
     this.tracker.assembler.flush();
+    this.stderr.assembler.flush();
     this.analyzer.assembler.flush();
     if (!this.offloaded && this.tracker.lines > this.config.max_lines) this.offload();
   }
